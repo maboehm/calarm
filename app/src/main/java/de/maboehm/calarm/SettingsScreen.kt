@@ -20,12 +20,17 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -198,14 +203,15 @@ private fun Toggle(title: String, detail: String?, value: Boolean, onChange: (Bo
 fun NumberDialog(
     title: String, value: Int, range: IntRange, onClose: () -> Unit, onReset: (() -> Unit)? = null, onSave: (Int) -> Unit,
 ) {
-    var text by remember { mutableStateOf("$value") }
-    val number = text.toIntOrNull()?.takeIf { it in range }
+    // Opens with the old value selected, so typing replaces it.
+    var text by remember { mutableStateOf(TextFieldValue("$value", TextRange(0, "$value".length))) }
+    val number = text.text.toIntOrNull()?.takeIf { it in range }
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text(title) },
         text = {
             OutlinedTextField(
-                text, { text = it }, singleLine = true, isError = number == null,
+                text, { text = it }, Modifier.focusRequester(autoFocus()), singleLine = true, isError = number == null,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 supportingText = { Text("${range.first} to ${range.last}") },
             )
@@ -226,8 +232,16 @@ private fun TextDialog(title: String, onClose: () -> Unit, onSave: (String) -> U
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text(title) },
-        text = { OutlinedTextField(text, { text = it }, singleLine = true, supportingText = { Text("Upper and lower case don't matter") }) },
+        text = { OutlinedTextField(text, { text = it }, Modifier.focusRequester(autoFocus()), singleLine = true, supportingText = { Text("Upper and lower case don't matter") }) },
         confirmButton = { TextButton({ onSave(text.trim()); onClose() }, enabled = text.isNotBlank()) { Text("Add") } },
         dismissButton = { TextButton(onClose) { Text("Cancel") } },
     )
+}
+
+/** Puts the cursor into a dialog's text field and opens the keyboard. */
+@Composable
+private fun autoFocus(): FocusRequester {
+    val requester = remember { FocusRequester() }
+    LaunchedEffect(Unit) { delay(100); requester.requestFocus() }
+    return requester
 }

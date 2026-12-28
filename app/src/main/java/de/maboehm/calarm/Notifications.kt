@@ -47,6 +47,8 @@ object Notifications {
             .setCategory(Notification.CATEGORY_ALARM)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setOngoing(true)
+            // Android lets people swipe this away, which would leave a ringing phone without controls.
+            .setDeleteIntent(action(ctx, ActionReceiver.SHOW_AGAIN))
             .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
             .setContentIntent(open)
             .setFullScreenIntent(open, true)

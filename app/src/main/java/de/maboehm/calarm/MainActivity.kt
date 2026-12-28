@@ -27,6 +27,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
@@ -107,6 +108,11 @@ private fun App() {
     }
 
     val state by Engine.state(ctx).collectAsStateWithLifecycle()
+    val ringing = state.ringing.isNotEmpty()
+    LifecycleResumeEffect(ringing) {
+        if (ringing) ctx.startActivity(Intent(ctx, RingActivity::class.java))
+        onPauseOrDispose { }
+    }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     if (settingsOpen) {
         BackHandler { settingsOpen = false }
@@ -245,7 +251,11 @@ private fun Main(state: AppState, version: Int, onSettings: () -> Unit) {
 
     opened?.let { e ->
         ModalBottomSheet({ opened = null }) {
-            EventSheet(e, ui, { lead -> request(e) { s, sc -> Planner.setLead(s, e, lead, sc) } })
+            // The sheet misses the Back button (not the gesture) once something inside it has focus.
+            val back = Modifier.onPreviewKeyEvent {
+                (it.key == Key.Back).also { isBack -> if (isBack && it.type == KeyEventType.KeyUp) opened = null }
+            }
+            EventSheet(e, ui, back, { lead -> request(e) { s, sc -> Planner.setLead(s, e, lead, sc) } })
         }
     }
     pending?.let { p ->
@@ -269,14 +279,14 @@ private fun Main(state: AppState, version: Int, onSettings: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun EventSheet(e: Event, ui: CalendarUi, onLead: (Int?) -> Unit) {
+private fun EventSheet(e: Event, ui: CalendarUi, modifier: Modifier, onLead: (Int?) -> Unit) {
     val ctx = LocalContext.current
     val zone = ZoneId.systemDefault()
     val day = e.firstDay(zone).format(DateTimeFormatter.ofPattern("EEEE, d MMMM"))
     val armed = ui.armed(e)
     val own = Planner.ownLead(e, ui.state)
     var custom by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp)) {
+    Column(modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp)) {
         Text(e.title, style = MaterialTheme.typography.headlineSmall)
         Text(
             if (e.allDay) "$day, all day" else "$day, ${clock(ctx, e.begin)} – ${clock(ctx, e.end)}",

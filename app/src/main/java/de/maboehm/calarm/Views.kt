@@ -262,11 +262,11 @@ private fun Block(e: Event, ui: CalendarUi, modifier: Modifier) {
             .border(BorderStroke(1.dp, Color(e.color).copy(alpha = if (armed) 1f else 0.5f)), shape)
             .clickable { ui.open(e) }.padding(horizontal = 2.dp),
     ) {
-        if (armed) Icon(painterResource(R.drawable.ic_alarm), "Alarm on", Modifier.padding(top = 2.dp).size(12.dp), tint = fg)
         Text(
             e.title, color = fg, fontSize = 10.sp, lineHeight = 12.sp, overflow = TextOverflow.Clip,
             textDecoration = if (e.declined) TextDecoration.LineThrough else null,
         )
+        if (armed) Icon(painterResource(R.drawable.ic_alarm), "Alarm on", Modifier.padding(top = 2.dp).size(12.dp), tint = fg)
     }
 }
 

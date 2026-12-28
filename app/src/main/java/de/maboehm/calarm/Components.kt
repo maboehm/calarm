@@ -36,7 +36,11 @@ class AlarmReceiver : BroadcastReceiver() {
 
 /** Reboot, app update, clock or time zone change, calendar change: rebuild the plan. */
 class RefreshReceiver : BroadcastReceiver() {
-    override fun onReceive(ctx: Context, intent: Intent) = async(ctx) { Engine.reconcile(it) }
+    override fun onReceive(ctx: Context, intent: Intent) = async(ctx) {
+        Engine.reconcile(it)
+        // A reboot or update silenced a ringing alarm: carry on right away.
+        if (Engine.state(it).value.ringing.isNotEmpty()) it.startForegroundService(Intent(it, RingService::class.java))
+    }
 }
 
 /** Buttons in the notifications. */
@@ -44,12 +48,15 @@ class ActionReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) = async(ctx) {
         when (intent.action) {
             SNOOZE -> Engine.snooze(it)
+            SHOW_AGAIN -> if (Engine.state(it).value.ringing.isNotEmpty())
+                it.startForegroundService(Intent(it, RingService::class.java))
             DISMISS_SNOOZED -> Engine.dismiss(it, snoozed = true)
         }
     }
 
     companion object {
         const val SNOOZE = "de.maboehm.calarm.SNOOZE"
+        const val SHOW_AGAIN = "de.maboehm.calarm.SHOW_AGAIN"
         const val DISMISS_SNOOZED = "de.maboehm.calarm.DISMISS_SNOOZED"
     }
 }

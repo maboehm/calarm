@@ -22,3 +22,10 @@ fi
 CALARM_JVM="-Xms64m -Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8 -Djava.net.preferIPv4Stack=true"
 export JAVA_OPTS="$CALARM_JVM"
 g() { gradle --no-daemon --console=plain "-Dorg.gradle.jvmargs=$CALARM_JVM" -Pkotlin.compiler.execution.strategy=in-process "$@"; }
+shot() { adb -e exec-out screencap -p > "$ROOT/.tooling/$1.png"; sips -Z 1000 "$ROOT/.tooling/$1.png" >/dev/null 2>&1; }
+# tap "text": taps the first element whose text or description contains it
+tap() { adb -e exec-out uiautomator dump /dev/tty 2>/dev/null | python3 "$ROOT/scripts/find.py" "$@" | while read x y; do adb -e shell input tap $x $y < /dev/null; done; }
+ui() { adb -e exec-out uiautomator dump /dev/tty 2>/dev/null | grep -oE '(text|content-desc)="[^"]+"' | sed 's/^[^=]*=//' | tr '\n' ' '; echo; }
+# Alarm state in readable form, and whether it is ringing right now.
+st() { adb -e shell cat /data/user_de/0/de.maboehm.calarm/files/state.json | python3 "$ROOT/scripts/state.py"; adb -e shell dumpsys activity services de.maboehm.calarm | grep -q 'ServiceRecord.*RingService' && echo RINGING || echo silent; }
+waitring() { for i in $(seq ${1:-40}); do adb -e shell dumpsys activity services de.maboehm.calarm | grep -q 'ServiceRecord.*RingService' && break; sleep 1; done; adb -e shell date +%T; }
