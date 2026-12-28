@@ -18,8 +18,8 @@ android {
         applicationId = "de.maboehm.calarm"
         minSdk = 34
         targetSdk = 36
-        versionCode = (System.getenv("CALARM_VERSION_CODE") ?: "3").toInt()
-        versionName = System.getenv("CALARM_VERSION_NAME") ?: "0.2.1"
+        versionCode = (System.getenv("CALARM_VERSION_CODE") ?: "4").toInt()
+        versionName = System.getenv("CALARM_VERSION_NAME") ?: "0.3.0"
     }
 
     signingConfigs {

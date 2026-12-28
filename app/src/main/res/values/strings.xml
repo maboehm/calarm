@@ -44,7 +44,6 @@
     <string name="off">Off</string>
     <string name="already_rang">Already rang</string>
     <string name="rings_at">Rings at %1$s</string>
-    <string name="default_lead">Default (%1$s)</string>
     <string name="at_start">At start</string>
     <string name="other">Other</string>
     <string name="open_in_calendar">Open in calendar</string>
@@ -101,4 +100,8 @@
     <string name="use_default">Use default</string>
     <string name="add">Add</string>
     <string name="case_hint">Upper and lower case don\'t matter</string>
+    <string name="lead_choices">Times to choose from</string>
+    <string name="lead_choices_detail">Offered when you change the alarm of a single event. “At start” and “Other” are always there.</string>
+    <string name="remove">Remove</string>
+    <string name="done">Done</string>
 </resources>

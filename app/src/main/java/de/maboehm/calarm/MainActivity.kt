@@ -18,15 +18,12 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
@@ -248,12 +245,9 @@ private fun Main(state: AppState, version: Int, onSettings: () -> Unit) {
     }
 
     opened?.let { e ->
-        ModalBottomSheet({ opened = null }) {
-            // The sheet misses the Back button (not the gesture) once something inside it has focus.
-            val back = Modifier.onPreviewKeyEvent {
-                (it.key == Key.Back).also { isBack -> if (isBack && it.type == KeyEventType.KeyUp) opened = null }
-            }
-            EventSheet(e, ui, back, { lead -> request(e) { s, sc -> Planner.setLead(s, e, lead, sc) } })
+        // Without the half-open stage, Back always closes the sheet instead of sometimes "shrinking" it first.
+        ModalBottomSheet({ opened = null }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+            EventSheet(e, ui, { lead -> request(e) { s, sc -> Planner.setLead(s, e, lead, sc) } })
         }
     }
     pending?.let { p ->
@@ -277,7 +271,7 @@ private fun Main(state: AppState, version: Int, onSettings: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun EventSheet(e: Event, ui: CalendarUi, modifier: Modifier, onLead: (Int?) -> Unit) {
+private fun EventSheet(e: Event, ui: CalendarUi, onLead: (Int) -> Unit) {
     val res = LocalResources.current
     val ctx = LocalContext.current
     val zone = ZoneId.systemDefault()
@@ -286,9 +280,8 @@ private fun EventSheet(e: Event, ui: CalendarUi, modifier: Modifier, onLead: (In
         if (multiDay && e.allDay) " – " + e.lastDay(zone).localized("EEEEdMMMM") else ""
     val endDay = if (multiDay) e.lastDay(zone).localized("EEEEdMMMM") + ", " else ""
     val armed = ui.armed(e)
-    val own = Planner.ownLead(e, ui.state)
     var custom by remember { mutableStateOf(false) }
-    Column(modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp)) {
         Text(e.title, style = MaterialTheme.typography.headlineSmall)
         Text(
             if (e.allDay) res.getString(R.string.day_all_day, day) else "$day, ${clock(ctx, e.begin)} – $endDay${clock(ctx, e.end)}",
@@ -318,13 +311,10 @@ private fun EventSheet(e: Event, ui: CalendarUi, modifier: Modifier, onLead: (In
                     }
                     Switch(armed, { ui.toggle(e) })
                 }
-                if (armed) Row(
-                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    Arrangement.spacedBy(8.dp),
-                ) {
-                    FilterChip(own == null, { onLead(null) }, { Text(res.getString(R.string.default_lead, minutes(res, Planner.inheritedLead(e, ui.state)))) })
-                    (listOf(0, 1, 5, 10, 15, 30, 60) + listOfNotNull(own)).distinct().sorted().forEach { m ->
-                        FilterChip(own == m, { onLead(m) }, { Text(if (m == 0) res.getString(R.string.at_start) else minutes(res, m)) })
+                if (armed) FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+                    val lead = Planner.lead(e, ui.state)
+                    Planner.leadChoices(e, ui.state).forEach { m ->
+                        FilterChip(m == lead, { onLead(m) }, { Text(if (m == 0) res.getString(R.string.at_start) else minutes(res, m)) })
                     }
                     FilterChip(false, { custom = true }, { Text(res.getString(R.string.other)) })
                 }
@@ -344,5 +334,5 @@ private fun EventSheet(e: Event, ui: CalendarUi, modifier: Modifier, onLead: (In
             Modifier.align(Alignment.End),
         ) { Text(res.getString(R.string.open_in_calendar)) }
     }
-    if (custom) NumberDialog(res.getString(R.string.minutes_before), own ?: Planner.lead(e, ui.state), 0..1440, { custom = false }) { onLead(it) }
+    if (custom) NumberDialog(res.getString(R.string.minutes_before), Planner.lead(e, ui.state), 0..1440, { custom = false }) { onLead(it) }
 }

@@ -49,6 +49,8 @@ data class Override(val armed: Boolean? = null, val leadMin: Int? = null) {
 @Serializable
 data class Settings(
     val leadMin: Int = 30,
+    /** Times offered when changing a single event, besides "at start" and "other". */
+    val leadChoices: List<Int> = listOf(30, 5),
     val finalAlarm: Boolean = false,
     val finalLeadMin: Int = 1,
     val snoozeEarlySec: Int = 300,

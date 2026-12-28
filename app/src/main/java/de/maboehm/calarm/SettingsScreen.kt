@@ -70,6 +70,8 @@ fun SettingsScreen(state: AppState, version: Int, onBack: () -> Unit) {
         }
     }
 
+    var choicesOpen by rememberSaveable { mutableStateOf(false) }
+    if (choicesOpen) LeadChoicesDialog(s.leadChoices, { choicesOpen = false }) { v -> set { it.copy(leadChoices = v) } }
     var calendarsOpen by rememberSaveable { mutableStateOf(false) }
     if (calendarsOpen) return CalendarsScreen(s, calendars, ::set) { calendarsOpen = false }
     val themes = listOf(res.getString(R.string.theme_system), res.getString(R.string.theme_light), res.getString(R.string.theme_dark))
@@ -91,6 +93,11 @@ fun SettingsScreen(state: AppState, version: Int, onBack: () -> Unit) {
             Item(res.getString(R.string.default_time), leadText(res, s.leadMin)) {
                 number(res.getString(R.string.minutes_before), s.leadMin, 0..1440) { v -> set { it.copy(leadMin = v) } }
             }
+            Item(
+                res.getString(R.string.lead_choices),
+                (s.leadChoices.sortedDescending().map { minutes(res, it) } + res.getString(R.string.at_start) + res.getString(R.string.other))
+                    .joinToString(", "),
+            ) { choicesOpen = true }
             Toggle(res.getString(R.string.second_alarm), res.getString(R.string.second_alarm_detail), s.finalAlarm) { v -> set { it.copy(finalAlarm = v) } }
             if (s.finalAlarm) Item(res.getString(R.string.second_alarm_time), leadText(res, s.finalLeadMin)) {
                 number(res.getString(R.string.minutes_before), s.finalLeadMin, 0..1440) { v -> set { it.copy(finalLeadMin = v) } }
@@ -267,6 +274,36 @@ fun NumberDialog(
                 TextButton(onClose) { Text(res.getString(R.string.cancel)) }
             }
         },
+    )
+}
+
+@Composable
+private fun LeadChoicesDialog(choices: List<Int>, onClose: () -> Unit, onChange: (List<Int>) -> Unit) {
+    val res = LocalResources.current
+    var adding by remember { mutableStateOf(false) }
+    if (adding) return NumberDialog(res.getString(R.string.minutes_before), 15, 1..1440, { adding = false }) {
+        onChange((choices + it).distinct())
+    }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(res.getString(R.string.lead_choices)) },
+        text = {
+            Column {
+                Text(res.getString(R.string.lead_choices_detail))
+                Spacer(Modifier.height(12.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    choices.sortedDescending().forEach { m ->
+                        InputChip(true, { onChange(choices - m) }, { Text(minutes(res, m)) }, trailingIcon = {
+                            Icon(painterResource(R.drawable.ic_close), res.getString(R.string.remove), Modifier.size(18.dp))
+                        })
+                    }
+                    AssistChip({ adding = true }, { Text(res.getString(R.string.add)) }, leadingIcon = {
+                        Icon(painterResource(R.drawable.ic_add), null, Modifier.size(18.dp))
+                    })
+                }
+            }
+        },
+        confirmButton = { TextButton(onClose) { Text(res.getString(R.string.done)) } },
     )
 }
 

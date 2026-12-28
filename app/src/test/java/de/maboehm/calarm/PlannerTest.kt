@@ -130,6 +130,24 @@ class PlannerTest {
         assertNull(Planner.nextWake(s))
     }
 
+    @Test fun choosingTheDefaultTimeFollowsTheDefaultAgain() {
+        val e = ev(120)
+        val own = Planner.setLead(armed(e), e, 5, Scope.OCCURRENCE)
+        val back = Planner.setLead(own, e, 30, Scope.OCCURRENCE)
+        assertEquals(20, Planner.lead(e, back.copy(settings = Settings(leadMin = 20))))
+        // But if the series has its own time, going back to 30 for one event must stick.
+        val a = ev(60, "s", recurring = true)
+        val series = Planner.setLead(AppState(), a, 5, Scope.SERIES)
+        assertEquals(30, Planner.lead(a, Planner.setLead(series, a, 30, Scope.OCCURRENCE)))
+    }
+
+    @Test fun offeredTimes() {
+        val e = ev(120)
+        assertEquals(listOf(30, 5, 0), Planner.leadChoices(e, AppState()))
+        assertEquals(listOf(30, 12, 5, 0), Planner.leadChoices(e, Planner.setLead(armed(e), e, 12, Scope.OCCURRENCE)))
+        assertEquals(listOf(30, 0), Planner.leadChoices(e, AppState(Settings(leadChoices = emptyList()))))
+    }
+
     @Test fun changingAnEventMakesItRingAgain() {
         val e = ev(60); val t = e.begin - 30 * MINUTE
         val dismissed = Planner.fire(armed(e).sync(e), t).copy(active = emptyList())

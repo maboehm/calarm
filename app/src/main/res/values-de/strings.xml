@@ -44,7 +44,6 @@
     <string name="off">Aus</string>
     <string name="already_rang">Hat schon geklingelt</string>
     <string name="rings_at">Klingelt um %1$s</string>
-    <string name="default_lead">Standard (%1$s)</string>
     <string name="at_start">Zum Beginn</string>
     <string name="other">Andere</string>
     <string name="open_in_calendar">Im Kalender öffnen</string>
@@ -101,4 +100,8 @@
     <string name="use_default">Standard</string>
     <string name="add">Hinzufügen</string>
     <string name="case_hint">Groß- und Kleinschreibung ist egal</string>
+    <string name="lead_choices">Zeiten zur Auswahl</string>
+    <string name="lead_choices_detail">Werden angeboten, wenn du den Alarm eines Termins änderst. „Zum Beginn“ und „Andere“ gibt es immer.</string>
+    <string name="remove">Entfernen</string>
+    <string name="done">Fertig</string>
 </resources>

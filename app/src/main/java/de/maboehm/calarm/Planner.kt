@@ -128,6 +128,14 @@ object Planner {
     fun setArmed(state: AppState, e: Event, armed: Boolean, scope: Scope) =
         edit(state, e, scope, { it.copy(armed = armed) }, { it.copy(armed = null) })
 
-    fun setLead(state: AppState, e: Event, leadMin: Int?, scope: Scope) =
-        edit(state, e, scope, { it.copy(leadMin = leadMin) }, { it.copy(leadMin = null) })
+    /** Choosing the default time removes the event's own setting, so it follows later changes of the default. */
+    fun setLead(state: AppState, e: Event, leadMin: Int, scope: Scope): AppState {
+        val seriesDiffers = scope == Scope.OCCURRENCE && state.series(e)?.leadMin != null
+        val own = leadMin.takeIf { it != inheritedLead(e, state) || seriesDiffers }
+        return edit(state, e, scope, { it.copy(leadMin = own) }, { it.copy(leadMin = null) })
+    }
+
+    /** The times to offer for an event, longest first. Always includes the one in use, and 0 for "at start". */
+    fun leadChoices(e: Event, state: AppState): List<Int> =
+        (state.settings.leadChoices + lead(e, state) + inheritedLead(e, state) + 0).distinct().sortedDescending()
 }
