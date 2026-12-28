@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -69,6 +70,7 @@ private fun colors(e: Event, armed: Boolean): Pair<Color, Color> {
 
 @Composable
 private fun EventCard(e: Event, ui: CalendarUi) {
+    val res = LocalResources.current
     val ctx = LocalContext.current
     val armed = ui.armed(e)
     val (bg, fg) = colors(e, armed)
@@ -86,7 +88,7 @@ private fun EventCard(e: Event, ui: CalendarUi) {
             if (!e.allDay) {
                 val ring = if (armed) Planner.planEvent(e, ui.state, ui.now).firstOrNull() else null
                 Text(
-                    "${clock(ctx, e.begin)} – ${clock(ctx, e.end)}" + (ring?.let { "  ·  rings ${clock(ctx, it.trigger)}" } ?: ""),
+                    "${clock(ctx, e.begin)} – ${clock(ctx, e.end)}" + (ring?.let { res.getString(R.string.rings_short, clock(ctx, it.trigger)) } ?: ""),
                     color = fg.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall, maxLines = 1,
                 )
             }
@@ -94,7 +96,7 @@ private fun EventCard(e: Event, ui: CalendarUi) {
         if (ui.canArm(e)) IconButton({ ui.toggle(e) }) {
             Icon(
                 painterResource(if (armed) R.drawable.ic_alarm else R.drawable.ic_alarm_add),
-                if (armed) "Turn alarm off" else "Turn alarm on",
+                if (armed) res.getString(R.string.alarm_turn_off) else res.getString(R.string.alarm_turn_on),
                 tint = if (armed) fg else fg.copy(alpha = 0.55f),
             )
         }
@@ -134,6 +136,7 @@ private fun DayNumber(day: LocalDate, isToday: Boolean, selected: Boolean, dim: 
 
 @Composable
 fun ListView(ui: CalendarUi, toToday: Int, onMonth: (YearMonth) -> Unit) {
+    val res = LocalResources.current
     val start = remember(ui.now / MINUTE) { today() }
     var days by rememberSaveable { mutableLongStateOf(45L) }
     val until = start.plusDays(days)
@@ -152,8 +155,8 @@ fun ListView(ui: CalendarUi, toToday: Int, onMonth: (YearMonth) -> Unit) {
         }
         item {
             Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                if (groups.isEmpty()) Text("No events until ${until.show("d MMMM")}", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (days < 720) TextButton({ days += 45 }) { Text("Show more") }
+                if (groups.isEmpty()) Text(res.getString(R.string.no_events_until, until.localized("dMMMM")), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (days < 720) TextButton({ days += 45 }) { Text(res.getString(R.string.show_more)) }
             }
         }
     }
@@ -254,6 +257,7 @@ private fun DayColumn(day: LocalDate, events: List<Event>, ui: CalendarUi, zone:
 
 @Composable
 private fun Block(e: Event, ui: CalendarUi, modifier: Modifier) {
+    val res = LocalResources.current
     val armed = ui.armed(e)
     val (bg, fg) = colors(e, armed)
     val shape = RoundedCornerShape(4.dp)
@@ -266,12 +270,13 @@ private fun Block(e: Event, ui: CalendarUi, modifier: Modifier) {
             e.title, color = fg, fontSize = 10.sp, lineHeight = 12.sp, overflow = TextOverflow.Clip,
             textDecoration = if (e.declined) TextDecoration.LineThrough else null,
         )
-        if (armed) Icon(painterResource(R.drawable.ic_alarm), "Alarm on", Modifier.padding(top = 2.dp).size(12.dp), tint = fg)
+        if (armed) Icon(painterResource(R.drawable.ic_alarm), res.getString(R.string.alarm_on), Modifier.padding(top = 2.dp).size(12.dp), tint = fg)
     }
 }
 
 @Composable
 fun MonthView(ui: CalendarUi, toToday: Int, onMonth: (YearMonth) -> Unit) {
+    val res = LocalResources.current
     val base = remember { YearMonth.now() }
     val pager = rememberPagerState(CENTER) { 2 * CENTER }
     var selectedDay by rememberSaveable { mutableLongStateOf(today().toEpochDay()) }
@@ -314,8 +319,8 @@ fun MonthView(ui: CalendarUi, toToday: Int, onMonth: (YearMonth) -> Unit) {
         HorizontalDivider()
         val events = byDay(rememberEvents(ui, selected, selected.plusDays(1)), selected, selected.plusDays(1))[selected].orEmpty()
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            item { Text(selected.show("EEEE, d MMMM"), style = MaterialTheme.typography.titleSmall) }
-            if (events.isEmpty()) item { Text("No events", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            item { Text(selected.localized("EEEEdMMMM"), style = MaterialTheme.typography.titleSmall) }
+            if (events.isEmpty()) item { Text(res.getString(R.string.no_events), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             items(events) { EventCard(it, ui) }
         }
     }
@@ -324,9 +329,10 @@ fun MonthView(ui: CalendarUi, toToday: Int, onMonth: (YearMonth) -> Unit) {
 /** An alarm icon if anything rings that day, then one dot per event. */
 @Composable
 private fun Dots(events: List<Event>, ui: CalendarUi) {
+    val res = LocalResources.current
     val armed = events.any { ui.armed(it) }
     Row(Modifier.height(12.dp), Arrangement.spacedBy(2.dp), Alignment.CenterVertically) {
-        if (armed) Icon(painterResource(R.drawable.ic_alarm), "Alarm set", Modifier.size(12.dp), tint = MaterialTheme.colorScheme.primary)
+        if (armed) Icon(painterResource(R.drawable.ic_alarm), res.getString(R.string.alarm_set), Modifier.size(12.dp), tint = MaterialTheme.colorScheme.primary)
         events.take(if (armed) 2 else 3).forEach {
             Box(Modifier.size(5.dp).clip(CircleShape).background(Color(it.color).copy(alpha = 1f)))
         }

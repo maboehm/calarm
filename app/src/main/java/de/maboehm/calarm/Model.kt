@@ -67,6 +67,8 @@ data class Settings(
     val skipUnanswered: Boolean = true,
     val calendars: Map<String, CalendarPref> = emptyMap(),
     val view: Int = 0,
+    /** 0 follows the system, 1 is light, 2 is dark. */
+    val theme: Int = 0,
 )
 
 @Serializable

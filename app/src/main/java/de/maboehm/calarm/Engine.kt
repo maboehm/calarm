@@ -107,7 +107,7 @@ object Engine {
         val now = System.currentTimeMillis()
         val lead = mutable(ctx).value.settings.leadMin
         val begin = now + 5000 + lead * MINUTE
-        val test = Planned(TEST_KEY, TEST_KEY, Kind.MAIN, now + 5000, begin, begin + 30 * MINUTE, "Test alarm")
+        val test = Planned(TEST_KEY, TEST_KEY, Kind.MAIN, now + 5000, begin, begin + 30 * MINUTE, ctx.getString(R.string.test_alarm))
         save(ctx, mutable(ctx).value.let { s -> s.copy(planned = s.planned.filter { it.key != TEST_KEY } + test) })
         apply(ctx)
     }

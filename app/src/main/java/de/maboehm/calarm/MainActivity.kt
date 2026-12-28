@@ -13,7 +13,6 @@ import android.os.Looper
 import android.provider.CalendarContract
 import android.provider.Settings as SystemSettings
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -29,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -42,7 +42,6 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -114,14 +113,12 @@ private fun App() {
         onPauseOrDispose { }
     }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
-    if (settingsOpen) {
-        BackHandler { settingsOpen = false }
-        SettingsScreen(state, version) { settingsOpen = false }
-    } else Main(state, version) { settingsOpen = true }
+    if (settingsOpen) SettingsScreen(state, version) { settingsOpen = false } else Main(state, version) { settingsOpen = true }
 }
 
 @Composable
 private fun Welcome(onChange: () -> Unit) {
+    val res = LocalResources.current
     val ctx = LocalContext.current
     var denied by rememberSaveable { mutableStateOf(false) }
     val ask = rememberLauncherForActivityResult(RequestMultiplePermissions()) {
@@ -138,15 +135,14 @@ private fun Welcome(onChange: () -> Unit) {
             Text("Calarm", style = MaterialTheme.typography.headlineLarge)
             Spacer(Modifier.height(12.dp))
             Text(
-                "Turns calendar events into alarms that ring until you dismiss them. " +
-                    "It reads the calendars already on this phone. No sign-in, and nothing leaves the device.",
+                res.getString(R.string.welcome),
                 textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(32.dp))
             Button({ ask.launch(arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.POST_NOTIFICATIONS)) }) {
-                Text("Allow calendar and notifications")
+                Text(res.getString(R.string.allow_access))
             }
-            if (denied) TextButton({ ctx.startActivity(appSettings(ctx)) }) { Text("Not working? Open app settings") }
+            if (denied) TextButton({ ctx.startActivity(appSettings(ctx)) }) { Text(res.getString(R.string.open_app_settings)) }
         }
     }
 }
@@ -156,6 +152,7 @@ fun appSettings(ctx: Context) =
 
 /** The first thing that would keep alarms from getting through, with the screen that fixes it. */
 fun findProblem(ctx: Context): Pair<String, Intent>? {
+    val res = ctx.resources
     val nm = ctx.getSystemService(NotificationManager::class.java)
     val audio = ctx.getSystemService(android.media.AudioManager::class.java)
     val forApp = Uri.fromParts("package", ctx.packageName, null)
@@ -164,12 +161,12 @@ fun findProblem(ctx: Context): Pair<String, Intent>? {
     return when {
         !nm.areNotificationsEnabled() ||
             nm.getNotificationChannel(Notifications.RING_CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE ->
-            "Notifications are off, so alarms can't be shown." to notificationSettings
+            res.getString(R.string.problem_notifications) to notificationSettings
         !nm.canUseFullScreenIntent() ->
-            "Alarms may not appear over the lock screen." to
+            res.getString(R.string.problem_lock_screen) to
                 Intent(SystemSettings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, forApp)
         audio.getStreamVolume(android.media.AudioManager.STREAM_ALARM) == 0 ->
-            "The alarm volume is at zero." to Intent(SystemSettings.ACTION_SOUND_SETTINGS)
+            res.getString(R.string.problem_volume) to Intent(SystemSettings.ACTION_SOUND_SETTINGS)
         else -> null
     }
 }
@@ -183,6 +180,7 @@ private class ScopedChange(val event: Event, val apply: (AppState, Scope) -> App
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Main(state: AppState, version: Int, onSettings: () -> Unit) {
+    val res = LocalResources.current
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val now by produceState(System.currentTimeMillis()) {
@@ -208,16 +206,16 @@ private fun Main(state: AppState, version: Int, onSettings: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(month.format(DateTimeFormatter.ofPattern(if (month.year == YearMonth.now().year) "LLLL" else "LLLL yyyy"))) },
+                title = { Text(month.atDay(1).localized(if (month.year == YearMonth.now().year) "LLLL" else "yyyyLLLL")) },
                 actions = {
-                    IconButton({ toToday++ }) { Icon(painterResource(R.drawable.ic_today), "Today") }
-                    IconButton(onSettings) { Icon(painterResource(R.drawable.ic_settings), "Settings") }
+                    IconButton({ toToday++ }) { Icon(painterResource(R.drawable.ic_today), res.getString(R.string.today)) }
+                    IconButton(onSettings) { Icon(painterResource(R.drawable.ic_settings), res.getString(R.string.settings)) }
                 },
             )
         },
         bottomBar = {
             NavigationBar {
-                listOf("List" to R.drawable.ic_list, "Week" to R.drawable.ic_week, "Month" to R.drawable.ic_month)
+                listOf(res.getString(R.string.view_list) to R.drawable.ic_list, res.getString(R.string.view_week) to R.drawable.ic_week, res.getString(R.string.view_month) to R.drawable.ic_month)
                     .forEachIndexed { i, (name, icon) ->
                         NavigationBarItem(
                             selected = view == i,
@@ -237,7 +235,7 @@ private fun Main(state: AppState, version: Int, onSettings: () -> Unit) {
                 ) {
                     Row(Modifier.padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(text, Modifier.weight(1f).padding(vertical = 12.dp))
-                        TextButton({ runCatching { ctx.startActivity(fix) } }) { Text("Fix") }
+                        TextButton({ runCatching { ctx.startActivity(fix) } }) { Text(res.getString(R.string.fix)) }
                     }
                 }
             }
@@ -262,17 +260,17 @@ private fun Main(state: AppState, version: Int, onSettings: () -> Unit) {
         fun choose(s: Scope) { pending = null; scope.change(ctx) { p.apply(it, s) } }
         AlertDialog(
             onDismissRequest = { pending = null },
-            title = { Text("Repeating event") },
+            title = { Text(res.getString(R.string.repeating_event)) },
             text = {
                 Column {
                     Text(p.event.title)
                     Spacer(Modifier.height(16.dp))
-                    FilledTonalButton({ choose(Scope.OCCURRENCE) }, Modifier.fillMaxWidth()) { Text("Only this event") }
-                    FilledTonalButton({ choose(Scope.SERIES) }, Modifier.fillMaxWidth()) { Text("All events in the series") }
+                    FilledTonalButton({ choose(Scope.OCCURRENCE) }, Modifier.fillMaxWidth()) { Text(res.getString(R.string.only_this)) }
+                    FilledTonalButton({ choose(Scope.SERIES) }, Modifier.fillMaxWidth()) { Text(res.getString(R.string.whole_series)) }
                 }
             },
             confirmButton = {},
-            dismissButton = { TextButton({ pending = null }) { Text("Cancel") } },
+            dismissButton = { TextButton({ pending = null }) { Text(res.getString(R.string.cancel)) } },
         )
     }
 }
@@ -280,36 +278,37 @@ private fun Main(state: AppState, version: Int, onSettings: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun EventSheet(e: Event, ui: CalendarUi, modifier: Modifier, onLead: (Int?) -> Unit) {
+    val res = LocalResources.current
     val ctx = LocalContext.current
     val zone = ZoneId.systemDefault()
-    val day = e.firstDay(zone).format(DateTimeFormatter.ofPattern("EEEE, d MMMM"))
+    val day = e.firstDay(zone).localized("EEEEdMMMM")
     val armed = ui.armed(e)
     val own = Planner.ownLead(e, ui.state)
     var custom by remember { mutableStateOf(false) }
     Column(modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp)) {
         Text(e.title, style = MaterialTheme.typography.headlineSmall)
         Text(
-            if (e.allDay) "$day, all day" else "$day, ${clock(ctx, e.begin)} – ${clock(ctx, e.end)}",
+            if (e.allDay) res.getString(R.string.day_all_day, day) else "$day, ${clock(ctx, e.begin)} – ${clock(ctx, e.end)}",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (e.location.isNotBlank()) Text(e.location, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
         Spacer(Modifier.height(16.dp))
         when {
-            e.allDay -> Text("All-day events have no start time, so they can't ring.")
-            !ui.canArm(e) -> Text("This event has already started.")
+            e.allDay -> Text(res.getString(R.string.all_day_no_alarm))
+            !ui.canArm(e) -> Text(res.getString(R.string.already_started))
             else -> {
                 Row(
                     Modifier.fillMaxWidth().clickable { ui.toggle(e) }.padding(vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text("Alarm", style = MaterialTheme.typography.titleMedium)
+                        Text(res.getString(R.string.alarm), style = MaterialTheme.typography.titleMedium)
                         val next = Planner.planEvent(e, ui.state, ui.now)
                         Text(
                             when {
-                                !armed -> "Off"
-                                next.isEmpty() -> "Already rang"
-                                else -> "Rings at " + next.joinToString(" and ") { clock(ctx, it.trigger) }
+                                !armed -> res.getString(R.string.off)
+                                next.isEmpty() -> res.getString(R.string.already_rang)
+                                else -> res.getString(R.string.rings_at, next.joinToString(" + ") { clock(ctx, it.trigger) })
                             },
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -320,11 +319,11 @@ private fun EventSheet(e: Event, ui: CalendarUi, modifier: Modifier, onLead: (In
                     Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     Arrangement.spacedBy(8.dp),
                 ) {
-                    FilterChip(own == null, { onLead(null) }, { Text("Default (${minutes(Planner.inheritedLead(e, ui.state))})") })
+                    FilterChip(own == null, { onLead(null) }, { Text(res.getString(R.string.default_lead, minutes(res, Planner.inheritedLead(e, ui.state)))) })
                     (listOf(0, 1, 5, 10, 15, 30, 60) + listOfNotNull(own)).distinct().sorted().forEach { m ->
-                        FilterChip(own == m, { onLead(m) }, { Text(if (m == 0) "At start" else minutes(m)) })
+                        FilterChip(own == m, { onLead(m) }, { Text(if (m == 0) res.getString(R.string.at_start) else minutes(res, m)) })
                     }
-                    FilterChip(false, { custom = true }, { Text("Other") })
+                    FilterChip(false, { custom = true }, { Text(res.getString(R.string.other)) })
                 }
             }
         }
@@ -340,7 +339,7 @@ private fun EventSheet(e: Event, ui: CalendarUi, modifier: Modifier, onLead: (In
                 }
             },
             Modifier.align(Alignment.End),
-        ) { Text("Open in calendar") }
+        ) { Text(res.getString(R.string.open_in_calendar)) }
     }
-    if (custom) NumberDialog("Minutes before start", own ?: Planner.lead(e, ui.state), 0..1440, { custom = false }) { onLead(it) }
+    if (custom) NumberDialog(res.getString(R.string.minutes_before), own ?: Planner.lead(e, ui.state), 0..1440, { custom = false }) { onLead(it) }
 }

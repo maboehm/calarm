@@ -11,8 +11,6 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    env:
-      CALARM_VERSION_CODE: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -24,10 +22,12 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
+          # Offset keeps CI builds newer than APKs built by hand, which count up from 1.
+          echo "CALARM_VERSION_CODE=$((GITHUB_RUN_NUMBER + 100))" >> "$GITHUB_ENV"
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             echo "CALARM_VERSION_NAME=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
           else
-            echo "CALARM_VERSION_NAME=0.1.0-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+            echo "CALARM_VERSION_NAME=0.2.0-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
           fi
           if [ -n "$KEYSTORE_BASE64" ]; then
             mkdir -p keystore

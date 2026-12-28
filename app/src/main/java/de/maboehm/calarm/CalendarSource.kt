@@ -75,7 +75,7 @@ object CalendarSource {
             Row(
                 Event(
                     eventId = id, seriesKey = altSeries, key = alt, altSeriesKey = altSeries, altKey = alt,
-                    title = getString(3)?.takeIf { it.isNotBlank() } ?: "(No title)",
+                    title = getString(3)?.takeIf { it.isNotBlank() } ?: ctx.getString(R.string.no_title),
                     begin = getLong(1), end = getLong(2), allDay = getInt(4) == 1,
                     location = getString(5).orEmpty(),
                     color = if (isNull(6)) calendar.color else getInt(6),

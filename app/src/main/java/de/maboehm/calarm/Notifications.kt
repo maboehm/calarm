@@ -15,15 +15,16 @@ object Notifications {
 
     private fun manager(ctx: Context): NotificationManager {
         val nm = ctx.getSystemService(NotificationManager::class.java)
+        val res = ctx.resources
         nm.createNotificationChannels(
             listOf(
                 // Silent channel: the ringing service plays the sound itself, on the alarm volume.
-                NotificationChannel(RING_CHANNEL, "Ringing alarms", NotificationManager.IMPORTANCE_HIGH).apply {
+                NotificationChannel(RING_CHANNEL, res.getString(R.string.channel_ringing), NotificationManager.IMPORTANCE_HIGH).apply {
                     setSound(null, null)
                     enableVibration(false)
                     lockscreenVisibility = Notification.VISIBILITY_PUBLIC
                 },
-                NotificationChannel(SNOOZED_CHANNEL, "Snoozed alarms", NotificationManager.IMPORTANCE_LOW),
+                NotificationChannel(SNOOZED_CHANNEL, res.getString(R.string.channel_snoozed), NotificationManager.IMPORTANCE_LOW),
             )
         )
         return nm
@@ -35,6 +36,7 @@ object Notifications {
 
     fun ringing(ctx: Context, state: AppState): Notification {
         manager(ctx)
+        val res = ctx.resources
         val now = System.currentTimeMillis()
         val open = PendingIntent.getActivity(
             ctx, 1, Intent(ctx, RingActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE,
@@ -42,8 +44,8 @@ object Notifications {
         val alarms = state.ringing.map { it.alarm }.sortedBy { it.begin }
         return Notification.Builder(ctx, RING_CHANNEL)
             .setSmallIcon(R.drawable.ic_alarm)
-            .setContentTitle(alarms.joinToString(", ") { it.title }.ifEmpty { "Alarm" })
-            .setContentText(alarms.firstOrNull()?.let { "${startsIn(it.begin, now)}. Tap to dismiss" })
+            .setContentTitle(alarms.joinToString(", ") { it.title }.ifEmpty { res.getString(R.string.alarm) })
+            .setContentText(alarms.firstOrNull()?.let { res.getString(R.string.tap_to_dismiss, startsIn(res, it.begin, now)) })
             .setCategory(Notification.CATEGORY_ALARM)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setOngoing(true)
@@ -54,7 +56,7 @@ object Notifications {
             .setFullScreenIntent(open, true)
             .addAction(
                 Notification.Action.Builder(
-                    null, "Snooze ${duration(Planner.snoozeMillis(state, now))}", action(ctx, ActionReceiver.SNOOZE),
+                    null, res.getString(R.string.snooze_for, duration(res, Planner.snoozeMillis(state, now))), action(ctx, ActionReceiver.SNOOZE),
                 ).build()
             )
             .build()
@@ -62,6 +64,7 @@ object Notifications {
 
     fun updateSnoozed(ctx: Context, state: AppState) {
         val nm = manager(ctx)
+        val res = ctx.resources
         val snoozed = state.active.filter { !it.ringing }
         if (snoozed.isEmpty()) return nm.cancel(SNOOZED_ID)
         nm.notify(
@@ -69,9 +72,9 @@ object Notifications {
             Notification.Builder(ctx, SNOOZED_CHANNEL)
                 .setSmallIcon(R.drawable.ic_alarm)
                 .setContentTitle(snoozed.joinToString(", ") { it.alarm.title })
-                .setContentText("Snoozed until ${clock(ctx, snoozed.minOf { it.nextRing }, seconds = true)}")
+                .setContentText(res.getString(R.string.snoozed_until, clock(ctx, snoozed.minOf { it.nextRing }, seconds = true)))
                 .setOngoing(true)
-                .addAction(Notification.Action.Builder(null, "Dismiss", action(ctx, ActionReceiver.DISMISS_SNOOZED)).build())
+                .addAction(Notification.Action.Builder(null, res.getString(R.string.dismiss), action(ctx, ActionReceiver.DISMISS_SNOOZED)).build())
                 .build(),
         )
     }

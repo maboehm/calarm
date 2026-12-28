@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Calarm</string>
+    <string name="app_name" translatable="false">Calarm</string>
     <color name="launcher_background">#FF1A73E8</color>
     <style name="Theme.Calarm" parent="android:Theme.Material.Light.NoActionBar"/>
 </resources>

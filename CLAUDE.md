@@ -6,6 +6,8 @@ Android app (Kotlin, Compose, single module). The user does not read the code; v
 - `Engine.kt`: persisted state (JSON, device-protected storage), registers one system alarm for the next due item.
 - `RingService` rings exactly while `state.ringing` is non-empty; `RingActivity` is the lock screen UI.
 - `CalendarSource.kt`: read-only access to the calendar provider. Keys use sync ids, falling back to row ids.
+- All UI text lives in `values/strings.xml` and `values-de/strings.xml`; keep both complete (lint fails otherwise).
+- Raise `versionCode` and `versionName` in `app/build.gradle.kts` for every APK handed to the user (`dist/`).
 
 ## Toolchain
 Self-contained in `.tooling/` (SDK, Gradle, emulator image `calarm`). `. scripts/env.sh` in zsh, then `g <tasks>`.

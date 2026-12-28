@@ -18,7 +18,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -54,7 +56,8 @@ class RingActivity : ComponentActivity() {
 
 @Composable
 private fun RingScreen(state: AppState, onSnooze: () -> Unit, onDismiss: () -> Unit) {
-    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val ctx = LocalContext.current
+    val res = LocalResources.current
     val now by produceState(System.currentTimeMillis()) { while (true) { delay(1000); value = System.currentTimeMillis() } }
     val alarms = state.ringing.map { it.alarm }.sortedBy { it.begin }
     Surface(Modifier.fillMaxSize()) {
@@ -71,7 +74,7 @@ private fun RingScreen(state: AppState, onSnooze: () -> Unit, onDismiss: () -> U
                     maxLines = 3, overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    "${startsIn(a.begin, now)}, at ${clock(ctx, a.begin)}",
+                    res.getString(R.string.starts_in_at, startsIn(res, a.begin, now), clock(ctx, a.begin)),
                     style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
                 )
                 if (a.location.isNotBlank()) Text(
@@ -80,10 +83,10 @@ private fun RingScreen(state: AppState, onSnooze: () -> Unit, onDismiss: () -> U
                 )
                 Spacer(Modifier.height(20.dp))
             }
-            if (alarms.size > 3) Text("and ${alarms.size - 3} more")
+            if (alarms.size > 3) Text(res.getString(R.string.and_more, alarms.size - 3))
             Spacer(Modifier.weight(1f))
             FilledTonalButton(onSnooze, Modifier.fillMaxWidth().height(72.dp)) {
-                Text("Snooze ${duration(Planner.snoozeMillis(state, now))}", style = MaterialTheme.typography.titleLarge)
+                Text(res.getString(R.string.snooze_for, duration(res, Planner.snoozeMillis(state, now))), style = MaterialTheme.typography.titleLarge)
             }
             Spacer(Modifier.height(24.dp))
             SlideToDismiss(onDismiss)
@@ -94,6 +97,7 @@ private fun RingScreen(state: AppState, onSnooze: () -> Unit, onDismiss: () -> U
 
 @Composable
 private fun SlideToDismiss(onDismiss: () -> Unit) {
+    val res = LocalResources.current
     val scope = rememberCoroutineScope()
     val x = remember { Animatable(0f) }
     var width by remember { mutableIntStateOf(0) }
@@ -104,10 +108,10 @@ private fun SlideToDismiss(onDismiss: () -> Unit) {
             .background(MaterialTheme.colorScheme.primaryContainer)
             .onSizeChanged { width = it.width }
             // Screen readers can't slide, so they get a regular button.
-            .clearAndSetSemantics { contentDescription = "Dismiss alarm"; onClick("Dismiss") { onDismiss(); true } },
+            .clearAndSetSemantics { contentDescription = res.getString(R.string.dismiss_alarm); onClick(res.getString(R.string.dismiss)) { onDismiss(); true } },
     ) {
         Text(
-            "Slide to dismiss", Modifier.align(Alignment.Center),
+            res.getString(R.string.slide_to_dismiss), Modifier.align(Alignment.Center),
             color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 1f - x.value / max),
             style = MaterialTheme.typography.titleMedium,
         )

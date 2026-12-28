@@ -1,22 +1,26 @@
 package de.maboehm.calarm
 
 import android.app.Activity
+import android.app.UiModeManager
 import android.content.Intent
 import android.media.RingtoneManager
 import android.net.Uri
 import android.provider.Settings.System as SystemSettings
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -24,19 +28,22 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(state: AppState, version: Int, onBack: () -> Unit) {
+    val res = LocalResources.current
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val s = state.settings
@@ -50,7 +57,7 @@ fun SettingsScreen(state: AppState, version: Int, onBack: () -> Unit) {
     }
     val soundName by produceState("", s.soundUri) {
         value = withContext(Dispatchers.IO) {
-            s.soundUri?.let { runCatching { RingtoneManager.getRingtone(ctx, Uri.parse(it))?.getTitle(ctx) }.getOrNull() } ?: "System default"
+            s.soundUri?.let { runCatching { RingtoneManager.getRingtone(ctx, Uri.parse(it))?.getTitle(ctx) }.getOrNull() } ?: res.getString(R.string.system_default)
         }
     }
     val pickSound = rememberLauncherForActivityResult(StartActivityForResult()) { r ->
@@ -59,61 +66,69 @@ fun SettingsScreen(state: AppState, version: Int, onBack: () -> Unit) {
             val playable = uri == null ||
                 runCatching { ctx.contentResolver.openAssetFileDescriptor(uri, "r")!!.close() }.isSuccess
             if (playable) set { it.copy(soundUri = uri?.takeIf { u -> u != SystemSettings.DEFAULT_ALARM_ALERT_URI }?.toString()) }
-            else Toast.makeText(ctx, "Calarm can't access this file. Please pick another sound.", Toast.LENGTH_LONG).show()
+            else Toast.makeText(ctx, res.getString(R.string.sound_unreadable), Toast.LENGTH_LONG).show()
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Settings") },
-                navigationIcon = { IconButton(onBack) { Icon(painterResource(R.drawable.ic_back), "Back") } },
-            )
-        },
-    ) { padding ->
-        Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState())) {
-            Header("When to ring")
-            Item("Default time", leadText(s.leadMin)) {
-                number("Minutes before start", s.leadMin, 0..1440) { v -> set { it.copy(leadMin = v) } }
-            }
-            Toggle("Second alarm", "Rings again shortly before the start", s.finalAlarm) { v -> set { it.copy(finalAlarm = v) } }
-            if (s.finalAlarm) Item("Second alarm time", leadText(s.finalLeadMin)) {
-                number("Minutes before start", s.finalLeadMin, 0..1440) { v -> set { it.copy(finalLeadMin = v) } }
+    var calendarsOpen by rememberSaveable { mutableStateOf(false) }
+    if (calendarsOpen) return CalendarsScreen(s, calendars, ::set) { calendarsOpen = false }
+    val themes = listOf(res.getString(R.string.theme_system), res.getString(R.string.theme_light), res.getString(R.string.theme_dark))
+    val nightModes = listOf(UiModeManager.MODE_NIGHT_AUTO, UiModeManager.MODE_NIGHT_NO, UiModeManager.MODE_NIGHT_YES)
+
+    Page(res.getString(R.string.settings), onBack) {
+            Item(res.getString(R.string.calendars), calendars.filter { CalendarSource.isEnabled(it, s) }.joinToString(", ") { it.name }.ifEmpty { null }) { calendarsOpen = true }
+            Item(res.getString(R.string.theme), themes[s.theme]) {
+                dialog = {
+                    ChoiceDialog(res.getString(R.string.theme), themes, s.theme, { dialog = null }) { choice ->
+                        // Android remembers this per app and applies it to every screen, including the ringing one.
+                        ctx.getSystemService(UiModeManager::class.java).setApplicationNightMode(nightModes[choice])
+                        set { it.copy(theme = choice) }
+                    }
+                }
             }
 
-            Header("Automatic alarms")
-            Toggle("Every event", "Turn on alarms for all events", s.ruleEveryEvent) { v -> set { it.copy(ruleEveryEvent = v) } }
+            Header(res.getString(R.string.when_to_ring))
+            Item(res.getString(R.string.default_time), leadText(res, s.leadMin)) {
+                number(res.getString(R.string.minutes_before), s.leadMin, 0..1440) { v -> set { it.copy(leadMin = v) } }
+            }
+            Toggle(res.getString(R.string.second_alarm), res.getString(R.string.second_alarm_detail), s.finalAlarm) { v -> set { it.copy(finalAlarm = v) } }
+            if (s.finalAlarm) Item(res.getString(R.string.second_alarm_time), leadText(res, s.finalLeadMin)) {
+                number(res.getString(R.string.minutes_before), s.finalLeadMin, 0..1440) { v -> set { it.copy(finalLeadMin = v) } }
+            }
+
+            Header(res.getString(R.string.automatic_alarms))
+            Toggle(res.getString(R.string.every_event), res.getString(R.string.every_event_detail), s.ruleEveryEvent) { v -> set { it.copy(ruleEveryEvent = v) } }
             s.ruleTitles.forEach { text ->
-                Item("Title contains “$text”", null, trailing = {
+                Item(res.getString(R.string.title_contains_text, text), null, trailing = {
                     IconButton({ set { it.copy(ruleTitles = it.ruleTitles - text) } }) {
-                        Icon(painterResource(R.drawable.ic_close), "Remove rule")
+                        Icon(painterResource(R.drawable.ic_close), res.getString(R.string.remove_rule))
                     }
                 }) {}
             }
-            Item("Add title rule", "Turn on alarms for events with a certain text in the title", trailing = {
+            Item(res.getString(R.string.add_title_rule), res.getString(R.string.add_title_rule_detail), trailing = {
                 Icon(painterResource(R.drawable.ic_add), null)
             }) {
                 dialog = {
-                    TextDialog("Title contains", { dialog = null }) { t -> set { it.copy(ruleTitles = (it.ruleTitles + t).distinct()) } }
+                    TextDialog(res.getString(R.string.title_contains), { dialog = null }) { t -> set { it.copy(ruleTitles = (it.ruleTitles + t).distinct()) } }
                 }
             }
-            Toggle("Skip declined events", null, s.skipDeclined) { v -> set { it.copy(skipDeclined = v) } }
-            Toggle("Skip unanswered invitations", null, s.skipUnanswered) { v -> set { it.copy(skipUnanswered = v) } }
-            Toggle("Skip events marked as free", null, s.skipFree) { v -> set { it.copy(skipFree = v) } }
+            Toggle(res.getString(R.string.skip_declined), null, s.skipDeclined) { v -> set { it.copy(skipDeclined = v) } }
+            Toggle(res.getString(R.string.skip_unanswered), null, s.skipUnanswered) { v -> set { it.copy(skipUnanswered = v) } }
+            Toggle(res.getString(R.string.skip_free), null, s.skipFree) { v -> set { it.copy(skipFree = v) } }
 
-            Header("Snooze")
-            Item("Snooze", duration(s.snoozeEarlySec * 1000L)) {
-                number("Seconds", s.snoozeEarlySec, 10..3600) { v -> set { it.copy(snoozeEarlySec = v) } }
+            Header(res.getString(R.string.snooze))
+            Item(res.getString(R.string.snooze), duration(res, s.snoozeEarlySec * 1000L)) {
+                number(res.getString(R.string.seconds_label), s.snoozeEarlySec, 10..3600) { v -> set { it.copy(snoozeEarlySec = v) } }
             }
-            Item("Snooze close to the start", duration(s.snoozeLateSec * 1000L)) {
-                number("Seconds", s.snoozeLateSec, 10..3600) { v -> set { it.copy(snoozeLateSec = v) } }
+            Item(res.getString(R.string.snooze_late), duration(res, s.snoozeLateSec * 1000L)) {
+                number(res.getString(R.string.seconds_label), s.snoozeLateSec, 10..3600) { v -> set { it.copy(snoozeLateSec = v) } }
             }
-            Item("Close to the start means", "${minutes(s.lateThresholdMin)} or less") {
-                number("Minutes before start", s.lateThresholdMin, 0..120) { v -> set { it.copy(lateThresholdMin = v) } }
+            Item(res.getString(R.string.late_threshold), res.getString(R.string.or_less, minutes(res, s.lateThresholdMin))) {
+                number(res.getString(R.string.minutes_before), s.lateThresholdMin, 0..120) { v -> set { it.copy(lateThresholdMin = v) } }
             }
 
-            Header("Sound")
-            Item("Alarm sound", soundName) {
+            Header(res.getString(R.string.sound))
+            Item(res.getString(R.string.alarm_sound), soundName) {
                 pickSound.launch(
                     Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
                         .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
@@ -125,18 +140,32 @@ fun SettingsScreen(state: AppState, version: Int, onBack: () -> Unit) {
                         )
                 )
             }
-            Toggle("Gradually increase volume", null, s.fadeIn) { v -> set { it.copy(fadeIn = v) } }
-            Toggle("Vibrate", null, s.vibrate) { v -> set { it.copy(vibrate = v) } }
-            Item("Ring for", "${minutes(s.ringMinutes)}, then pause for ${minutes(s.autoSnoozeMin)} and ring again") {
-                number("Minutes", s.ringMinutes, 1..60) { v -> set { it.copy(ringMinutes = v) } }
+            Toggle(res.getString(R.string.fade_in), null, s.fadeIn) { v -> set { it.copy(fadeIn = v) } }
+            Toggle(res.getString(R.string.vibrate), null, s.vibrate) { v -> set { it.copy(vibrate = v) } }
+            Item(res.getString(R.string.ring_for), res.getString(R.string.ring_for_detail, minutes(res, s.ringMinutes), minutes(res, s.autoSnoozeMin))) {
+                number(res.getString(R.string.minutes_label), s.ringMinutes, 1..60) { v -> set { it.copy(ringMinutes = v) } }
             }
-            Item("Test alarm", "Rings in 5 seconds. Lock the phone to see the full screen") {
+            Item(res.getString(R.string.test_alarm), res.getString(R.string.test_alarm_detail)) {
                 scope.launch(Dispatchers.IO) { Engine.scheduleTest(ctx.applicationContext) }
-                Toast.makeText(ctx, "Ringing in 5 seconds", Toast.LENGTH_SHORT).show()
+                Toast.makeText(ctx, res.getString(R.string.test_alarm_toast), Toast.LENGTH_SHORT).show()
             }
 
-            Header("Calendars")
-            calendars.groupBy { it.account }.forEach { (account, list) ->
+            Text(
+                "Calarm ${ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName}", Modifier.padding(16.dp),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+    }
+    dialog?.invoke()
+}
+
+@Composable
+private fun CalendarsScreen(
+    s: Settings, calendars: List<CalendarInfo>, set: ((Settings) -> Settings) -> Unit, onBack: () -> Unit,
+) {
+    val res = LocalResources.current
+    var dialog by remember { mutableStateOf<(@Composable () -> Unit)?>(null) }
+    Page(res.getString(R.string.calendars), onBack) {
+        calendars.groupBy { it.account }.forEach { (account, list) ->
                 Text(
                     account, Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                     style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -147,26 +176,39 @@ fun SettingsScreen(state: AppState, version: Int, onBack: () -> Unit) {
                     val enabled = CalendarSource.isEnabled(c, s)
                     Item(
                         c.name,
-                        if (!enabled) "Hidden, never rings" else pref.leadMin?.let(::leadText) ?: "Default time",
+                        if (!enabled) res.getString(R.string.calendar_hidden) else pref.leadMin?.let { leadText(res, it) } ?: res.getString(R.string.default_time),
                         leading = { Box(Modifier.size(14.dp).clip(CircleShape).background(Color(c.color).copy(alpha = 1f))) },
                         trailing = { Switch(enabled, { save(pref.copy(enabled = it)) }) },
                     ) {
                         dialog = {
                             NumberDialog(
-                                "Minutes before start", pref.leadMin ?: s.leadMin, 0..1440, { dialog = null },
+                                res.getString(R.string.minutes_before), pref.leadMin ?: s.leadMin, 0..1440, { dialog = null },
                                 onReset = { save(pref.copy(leadMin = null)) },
                             ) { save(pref.copy(leadMin = it)) }
                         }
                     }
                 }
             }
-            Text(
-                "Calarm ${ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName}", Modifier.padding(16.dp),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
     }
     dialog?.invoke()
+}
+
+/** A scrolling page below the main screen. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun Page(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    val res = LocalResources.current
+    BackHandler(onBack = onBack)
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(title) },
+                navigationIcon = { IconButton(onBack) { Icon(painterResource(R.drawable.ic_back), res.getString(R.string.back)) } },
+            )
+        },
+    ) { padding ->
+        Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()), content = content)
+    }
 }
 
 @Composable
@@ -189,6 +231,7 @@ private fun Item(
             Text(title, style = MaterialTheme.typography.bodyLarge)
             if (detail != null) Text(
                 detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 3, overflow = TextOverflow.Ellipsis,
             )
         }
         trailing?.invoke()
@@ -203,6 +246,7 @@ private fun Toggle(title: String, detail: String?, value: Boolean, onChange: (Bo
 fun NumberDialog(
     title: String, value: Int, range: IntRange, onClose: () -> Unit, onReset: (() -> Unit)? = null, onSave: (Int) -> Unit,
 ) {
+    val res = LocalResources.current
     // Opens with the old value selected, so typing replaces it.
     var text by remember { mutableStateOf(TextFieldValue("$value", TextRange(0, "$value".length))) }
     val number = text.text.toIntOrNull()?.takeIf { it in range }
@@ -213,28 +257,54 @@ fun NumberDialog(
             OutlinedTextField(
                 text, { text = it }, Modifier.focusRequester(autoFocus()), singleLine = true, isError = number == null,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                supportingText = { Text("${range.first} to ${range.last}") },
+                supportingText = { Text(res.getString(R.string.range, range.first, range.last)) },
             )
         },
-        confirmButton = { TextButton({ onSave(number!!); onClose() }, enabled = number != null) { Text("Save") } },
+        confirmButton = { TextButton({ onSave(number!!); onClose() }, enabled = number != null) { Text(res.getString(R.string.save)) } },
         dismissButton = {
             Row {
-                if (onReset != null) TextButton({ onReset(); onClose() }) { Text("Use default") }
-                TextButton(onClose) { Text("Cancel") }
+                if (onReset != null) TextButton({ onReset(); onClose() }) { Text(res.getString(R.string.use_default)) }
+                TextButton(onClose) { Text(res.getString(R.string.cancel)) }
             }
         },
     )
 }
 
 @Composable
+private fun ChoiceDialog(title: String, options: List<String>, selected: Int, onClose: () -> Unit, onPick: (Int) -> Unit) {
+    val res = LocalResources.current
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(title) },
+        text = {
+            Column {
+                options.forEachIndexed { i, name ->
+                    Row(
+                        Modifier.fillMaxWidth().selectable(i == selected, role = Role.RadioButton) { onClose(); onPick(i) }
+                            .padding(vertical = 12.dp),
+                        Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
+                    ) {
+                        RadioButton(i == selected, null)
+                        Text(name, style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClose) { Text(res.getString(R.string.cancel)) } },
+    )
+}
+
+@Composable
 private fun TextDialog(title: String, onClose: () -> Unit, onSave: (String) -> Unit) {
+    val res = LocalResources.current
     var text by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text(title) },
-        text = { OutlinedTextField(text, { text = it }, Modifier.focusRequester(autoFocus()), singleLine = true, supportingText = { Text("Upper and lower case don't matter") }) },
-        confirmButton = { TextButton({ onSave(text.trim()); onClose() }, enabled = text.isNotBlank()) { Text("Add") } },
-        dismissButton = { TextButton(onClose) { Text("Cancel") } },
+        text = { OutlinedTextField(text, { text = it }, Modifier.focusRequester(autoFocus()), singleLine = true, supportingText = { Text(res.getString(R.string.case_hint)) }) },
+        confirmButton = { TextButton({ onSave(text.trim()); onClose() }, enabled = text.isNotBlank()) { Text(res.getString(R.string.add)) } },
+        dismissButton = { TextButton(onClose) { Text(res.getString(R.string.cancel)) } },
     )
 }
 
