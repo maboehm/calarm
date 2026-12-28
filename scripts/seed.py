@@ -32,7 +32,10 @@ ev('Planning', H(1, 10), 60); ev('Sync with Alex', H(1, 10, 30), 30); ev('Archit
 ev('Declined thing', H(1, 15), 60, selfAttendeeStatus=2); ev('Unanswered invite', H(2, 11), 30, selfAttendeeStatus=3)
 ev('Focus time', H(2, 14), 120, availability=1)
 ev('Dentist', H(3, 8), 45, 'Private'); ev('Dinner', H(4, 19), 120, 'Private')
+ev('Overnight deploy', H(0, 23, 30), 120); ev('Offsite', H(1, 16), 60*42)
 u = dt.datetime(*(day + dt.timedelta(days=2)).timetuple()[:3], tzinfo=dt.timezone.utc)
 n += 1
 ins('events', calendar_id=ids['Private'], title='Birthday', dtstart=ms(u), dtend=ms(u) + 86400000, allDay=1, eventTimezone='UTC', _sync_id=f'sync{n}')
+n += 1
+ins('events', calendar_id=ids['Private'], title='Vacation', dtstart=ms(u) - 3*86400000, dtend=ms(u) + 2*86400000, allDay=1, eventTimezone='UTC', _sync_id=f'sync{n}')
 print(ids, n, 'events')

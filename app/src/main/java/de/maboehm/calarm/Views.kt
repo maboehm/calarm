@@ -48,12 +48,13 @@ private fun today() = LocalDate.now()
 private fun LocalDate.weekStart(): LocalDate = with(WeekFields.of(Locale.getDefault()).dayOfWeek(), 1)
 private fun LocalDate.show(pattern: String) = format(DateTimeFormatter.ofPattern(pattern))
 
-private fun byDay(events: List<Event>, from: LocalDate, until: LocalDate): Map<LocalDate, List<Event>> {
+/** Events under every day they touch, or with [once] only under their first day in the range. */
+private fun byDay(events: List<Event>, from: LocalDate, until: LocalDate, once: Boolean = false): Map<LocalDate, List<Event>> {
     val zone = ZoneId.systemDefault()
     val out = sortedMapOf<LocalDate, MutableList<Event>>()
     for (e in events) {
         var d = maxOf(e.firstDay(zone), from)
-        val last = minOf(e.lastDay(zone), until.minusDays(1))
+        val last = if (once) d else minOf(e.lastDay(zone), until.minusDays(1))
         while (d <= last) { out.getOrPut(d) { mutableListOf() }.add(e); d = d.plusDays(1) }
     }
     out.values.forEach { l -> l.sortWith(compareBy({ !it.allDay }, { it.begin })) }
@@ -75,6 +76,7 @@ private fun EventCard(e: Event, ui: CalendarUi) {
     val armed = ui.armed(e)
     val (bg, fg) = colors(e, armed)
     val past = e.end <= ui.now
+    val zone = ZoneId.systemDefault()
     Row(
         Modifier.fillMaxWidth().heightIn(min = if (e.allDay) 36.dp else 56.dp).clip(RoundedCornerShape(12.dp))
             .background(if (past) bg.copy(alpha = bg.alpha * 0.5f) else bg).clickable { ui.open(e) },
@@ -85,10 +87,18 @@ private fun EventCard(e: Event, ui: CalendarUi) {
                 e.title, color = fg, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 textDecoration = if (e.declined) TextDecoration.LineThrough else null,
             )
+            if (e.allDay && e.firstDay(zone) != e.lastDay(zone)) Text(
+                "${e.firstDay(zone).localized("dMMM")} – ${e.lastDay(zone).localized("dMMM")}",
+                color = fg.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall, maxLines = 1,
+            )
             if (!e.allDay) {
+                // From a day on, times alone would be misleading.
+                val long = e.end - e.begin >= DAY
+                val from = if (long) e.firstDay(zone).localized("dMMM") + " " else ""
+                val to = if (long) e.lastDay(zone).localized("dMMM") + " " else ""
                 val ring = if (armed) Planner.planEvent(e, ui.state, ui.now).firstOrNull() else null
                 Text(
-                    "${clock(ctx, e.begin)} – ${clock(ctx, e.end)}" + (ring?.let { res.getString(R.string.rings_short, clock(ctx, it.trigger)) } ?: ""),
+                    "$from${clock(ctx, e.begin)} – $to${clock(ctx, e.end)}" + (ring?.let { res.getString(R.string.rings_short, clock(ctx, it.trigger)) } ?: ""),
                     color = fg.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall, maxLines = 1,
                 )
             }
@@ -140,7 +150,7 @@ fun ListView(ui: CalendarUi, toToday: Int, onMonth: (YearMonth) -> Unit) {
     val start = remember(ui.now / MINUTE) { today() }
     var days by rememberSaveable { mutableLongStateOf(45L) }
     val until = start.plusDays(days)
-    val groups = byDay(rememberEvents(ui, start, until), start, until).toList()
+    val groups = byDay(rememberEvents(ui, start, until), start, until, once = true).toList()
     val list = rememberLazyListState()
     LaunchedEffect(toToday) { if (toToday > 0) list.animateScrollToItem(0) }
     val first by remember { derivedStateOf { list.firstVisibleItemIndex } }

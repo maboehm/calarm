@@ -281,14 +281,17 @@ private fun EventSheet(e: Event, ui: CalendarUi, modifier: Modifier, onLead: (In
     val res = LocalResources.current
     val ctx = LocalContext.current
     val zone = ZoneId.systemDefault()
-    val day = e.firstDay(zone).localized("EEEEdMMMM")
+    val multiDay = e.firstDay(zone) != e.lastDay(zone)
+    val day = e.firstDay(zone).localized("EEEEdMMMM") +
+        if (multiDay && e.allDay) " – " + e.lastDay(zone).localized("EEEEdMMMM") else ""
+    val endDay = if (multiDay) e.lastDay(zone).localized("EEEEdMMMM") + ", " else ""
     val armed = ui.armed(e)
     val own = Planner.ownLead(e, ui.state)
     var custom by remember { mutableStateOf(false) }
     Column(modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp)) {
         Text(e.title, style = MaterialTheme.typography.headlineSmall)
         Text(
-            if (e.allDay) res.getString(R.string.day_all_day, day) else "$day, ${clock(ctx, e.begin)} – ${clock(ctx, e.end)}",
+            if (e.allDay) res.getString(R.string.day_all_day, day) else "$day, ${clock(ctx, e.begin)} – $endDay${clock(ctx, e.end)}",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (e.location.isNotBlank()) Text(e.location, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
