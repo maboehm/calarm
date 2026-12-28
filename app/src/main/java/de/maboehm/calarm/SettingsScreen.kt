@@ -1,7 +1,6 @@
 package de.maboehm.calarm
 
 import android.app.Activity
-import android.app.UiModeManager
 import android.content.Intent
 import android.media.RingtoneManager
 import android.net.Uri
@@ -75,15 +74,13 @@ fun SettingsScreen(state: AppState, version: Int, onBack: () -> Unit) {
     var calendarsOpen by rememberSaveable { mutableStateOf(false) }
     if (calendarsOpen) return CalendarsScreen(s, calendars, ::set) { calendarsOpen = false }
     val themes = listOf(res.getString(R.string.theme_system), res.getString(R.string.theme_light), res.getString(R.string.theme_dark))
-    val nightModes = listOf(UiModeManager.MODE_NIGHT_AUTO, UiModeManager.MODE_NIGHT_NO, UiModeManager.MODE_NIGHT_YES)
 
     Page(res.getString(R.string.settings), onBack) {
             Item(res.getString(R.string.calendars), calendars.filter { CalendarSource.isEnabled(it, s) }.joinToString(", ") { it.name }.ifEmpty { null }) { calendarsOpen = true }
             Item(res.getString(R.string.theme), themes[s.theme]) {
                 dialog = {
                     ChoiceDialog(res.getString(R.string.theme), themes, s.theme, { dialog = null }) { choice ->
-                        // Android remembers this per app and applies it to every screen, including the ringing one.
-                        ctx.getSystemService(UiModeManager::class.java).setApplicationNightMode(nightModes[choice])
+                        applyTheme(ctx, choice)
                         set { it.copy(theme = choice) }
                     }
                 }

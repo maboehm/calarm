@@ -1,5 +1,7 @@
 package de.maboehm.calarm
 
+import android.app.KeyguardManager
+import android.app.NotificationManager
 import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
@@ -54,7 +56,10 @@ class RingService : Service() {
         scope.launch {
             Engine.state(this@RingService).collect { state ->
                 if (state.ringing.isEmpty()) return@collect finish()
-                if (player == null && tone == null) startNoise(state.settings)
+                if (player == null && tone == null) {
+                    startNoise(state.settings)
+                    showOverLockScreen()
+                }
                 startForeground(
                     Notifications.RING_ID, Notifications.ringing(this@RingService, state),
                     ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED,
@@ -71,6 +76,18 @@ class RingService : Service() {
                 }
             }
         }
+    }
+
+    /**
+     * Normally the notification opens the alarm screen. Some phones keep withdrawing the permission for that,
+     * so with "display over other apps" we open it ourselves. A phone in use only gets the banner either way.
+     */
+    private fun showOverLockScreen() {
+        if (getSystemService(NotificationManager::class.java).canUseFullScreenIntent()) return
+        if (!android.provider.Settings.canDrawOverlays(this)) return
+        val inUse = getSystemService(PowerManager::class.java).isInteractive &&
+            !getSystemService(KeyguardManager::class.java).isKeyguardLocked
+        if (!inUse) startActivity(Intent(this, RingActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
     private fun startNoise(settings: Settings) {

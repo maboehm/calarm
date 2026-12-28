@@ -37,6 +37,7 @@ class AlarmReceiver : BroadcastReceiver() {
 /** Reboot, app update, clock or time zone change, calendar change: rebuild the plan. */
 class RefreshReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) = async(ctx) {
+        applyTheme(it, Engine.state(it).value.settings.theme)
         Engine.reconcile(it)
         // A reboot or update silenced a ringing alarm: carry on right away.
         if (Engine.state(it).value.ringing.isNotEmpty()) it.startForegroundService(Intent(it, RingService::class.java))

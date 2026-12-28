@@ -26,7 +26,7 @@
     <string name="allow_access">Allow calendar and notifications</string>
     <string name="open_app_settings">Not working? Open app settings</string>
     <string name="problem_notifications">Notifications are off, so alarms can\'t be shown.</string>
-    <string name="problem_lock_screen">Alarms may not appear over the lock screen.</string>
+    <string name="problem_lock_screen">Alarms can\'t appear over the lock screen. Allow “Display over other apps” to fix this.</string>
     <string name="problem_volume">The alarm volume is at zero.</string>
     <string name="today">Today</string>
     <string name="settings">Settings</string>

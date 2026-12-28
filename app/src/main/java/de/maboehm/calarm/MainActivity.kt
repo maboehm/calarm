@@ -43,6 +43,7 @@ import java.time.ZoneId
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        applyTheme(this, Engine.state(this).value.settings.theme)
         enableEdgeToEdge()
         setContent { CalarmTheme { App() } }
     }
@@ -159,9 +160,10 @@ fun findProblem(ctx: Context): Pair<String, Intent>? {
         !nm.areNotificationsEnabled() ||
             nm.getNotificationChannel(Notifications.RING_CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE ->
             res.getString(R.string.problem_notifications) to notificationSettings
-        !nm.canUseFullScreenIntent() ->
+        // On by default, so if it is missing Android took it away and may do so again: ask for the lasting one.
+        !nm.canUseFullScreenIntent() && !SystemSettings.canDrawOverlays(ctx) ->
             res.getString(R.string.problem_lock_screen) to
-                Intent(SystemSettings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, forApp)
+                Intent(SystemSettings.ACTION_MANAGE_OVERLAY_PERMISSION, forApp)
         audio.getStreamVolume(android.media.AudioManager.STREAM_ALARM) == 0 ->
             res.getString(R.string.problem_volume) to Intent(SystemSettings.ACTION_SOUND_SETTINGS)
         else -> null

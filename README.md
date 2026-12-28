@@ -15,6 +15,8 @@ It reads the calendars already synced to the phone, so there is no sign-in. It h
 - Moved events ring at the new time. Deleted and cancelled events stop ringing.
 - Alarms survive a reboot, even before the first unlock. For this, titles and times of planned alarms
   are kept in storage that is readable before unlocking.
+- To open over the lock screen, Calarm needs Android's full-screen permission (on by default) or "Display over other apps".
+  The second one is offered if Android withdraws the first.
 
 ## Installing
 

@@ -29,3 +29,5 @@ ui() { adb -e exec-out uiautomator dump /dev/tty 2>/dev/null | grep -oE '(text|c
 # Alarm state in readable form, and whether it is ringing right now.
 st() { adb -e shell cat /data/user_de/0/de.maboehm.calarm/files/state.json | python3 "$ROOT/scripts/state.py"; adb -e shell dumpsys activity services de.maboehm.calarm | grep -q 'ServiceRecord.*RingService' && echo RINGING || echo silent; }
 waitring() { for i in $(seq ${1:-40}); do adb -e shell dumpsys activity services de.maboehm.calarm | grep -q 'ServiceRecord.*RingService' && break; sleep 1; done; adb -e shell date +%T; }
+boot() { (emulator -avd calarm -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics > "$ROOT/.tooling/emu.log" 2>&1 &) 2>/dev/null; sleep 2; adb start-server >/dev/null 2>&1; waitboot; }
+waitboot() { for i in $(seq 40); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 1.5; done; adb root >/dev/null 2>&1; sleep 2; }
