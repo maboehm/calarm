@@ -200,11 +200,13 @@ private val tabs = listOf(
 )
 
 @Composable
-private fun TabBar(current: Int, onPick: (Int) -> Unit) = ShortNavigationBar {
+private fun TabBar(current: Int, onPick: (Int) -> Unit) = ShortNavigationBar(
+    Modifier.heightIn(min = 48.dp), // replaces the default of 64 dp, which has room for labels
+) {
     tabs.forEachIndexed { i, (name, icon) ->
         ShortNavigationBarItem(
             selected = current == i, onClick = { onPick(i) },
-            icon = { Icon(painterResource(icon), null) }, label = { Text(stringResource(name)) },
+            icon = { Icon(painterResource(icon), stringResource(name)) }, label = null,
         )
     }
 }
@@ -217,7 +219,7 @@ private fun TabRail(current: Int, onPick: (Int) -> Unit) = NavigationRail(
     tabs.forEachIndexed { i, (name, icon) ->
         NavigationRailItem(
             selected = current == i, onClick = { onPick(i) },
-            icon = { Icon(painterResource(icon), null) }, label = { Text(stringResource(name)) },
+            icon = { Icon(painterResource(icon), stringResource(name)) }, label = null,
         )
     }
 }
