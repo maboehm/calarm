@@ -30,8 +30,11 @@ GitHub Actions checks every push and pull request, without access to any secrets
 and publishes a release. The version comes from the tag. Signing happens in a separate job that runs no build code,
 and waits for approval if the repository is public. `scripts/github-setup.sh` sets all of this up once.
 
-Every dependency is checked against `gradle/verification-metadata.xml`, so changing one needs new checksums:
-`./gradlew --write-verification-metadata sha256 assembleRelease lintDebug testDebugUnitTest`, then
-`scripts/complete-checksums.py <gradle user home>`, and the `linux` file of `aapt2` if it was done on a Mac.
+Every dependency is checked against `gradle/verification-metadata.xml`. After changing one, delete that file and run:
+
+    GRADLE_USER_HOME=$(mktemp -d) ./gradlew --write-verification-metadata sha256 assembleRelease lintDebug testDebugUnitTest
+
+The empty Gradle home matters, because Gradle leaves out files it has already processed. It also only records the `aapt2`
+tool of the system it runs on. When run on a Mac, add the entry for the `-linux.jar` by hand, as CI needs it.
 
 **Back up `keystore/`.** Android only installs an update if it is signed with the same key.
