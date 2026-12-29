@@ -44,8 +44,8 @@ object Notifications {
         val alarms = state.ringing.map { it.alarm }.sortedBy { it.begin }
         return Notification.Builder(ctx, RING_CHANNEL)
             .setSmallIcon(R.drawable.ic_alarm)
-            .setContentTitle(alarms.joinToString(", ") { it.title }.ifEmpty { res.getString(R.string.alarm) })
-            .setContentText(alarms.firstOrNull()?.let { res.getString(R.string.tap_to_dismiss, startsIn(res, it.begin, now)) })
+            .setContentTitle(alarms.map { alarmTitle(res, it) }.distinct().joinToString(", ").ifEmpty { res.getString(R.string.alarm) })
+            .setContentText(alarms.firstOrNull()?.let { res.getString(R.string.tap_to_open, startsIn(res, it.begin, now)) })
             .setCategory(Notification.CATEGORY_ALARM)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setOngoing(true)
@@ -56,7 +56,8 @@ object Notifications {
             .setFullScreenIntent(open, true)
             .addAction(
                 Notification.Action.Builder(
-                    null, res.getString(R.string.snooze_for, duration(res, Planner.snoozeMillis(state, now))), action(ctx, ActionReceiver.SNOOZE),
+                    null, res.getString(R.string.snooze_for, duration(res, Planner.snoozeMillis(state, now))),
+                    action(ctx, ActionReceiver.SNOOZE),
                 ).build()
             )
             .build()
@@ -71,10 +72,12 @@ object Notifications {
             SNOOZED_ID,
             Notification.Builder(ctx, SNOOZED_CHANNEL)
                 .setSmallIcon(R.drawable.ic_alarm)
-                .setContentTitle(snoozed.joinToString(", ") { it.alarm.title })
+                .setContentTitle(snoozed.map { alarmTitle(res, it.alarm) }.distinct().joinToString(", "))
                 .setContentText(res.getString(R.string.snoozed_until, clock(ctx, snoozed.minOf { it.nextRing }, seconds = true)))
                 .setOngoing(true)
-                .addAction(Notification.Action.Builder(null, res.getString(R.string.dismiss), action(ctx, ActionReceiver.DISMISS_SNOOZED)).build())
+                .addAction(
+                    Notification.Action.Builder(null, res.getString(R.string.dismiss), action(ctx, ActionReceiver.DISMISS_SNOOZED)).build()
+                )
                 .build(),
         )
     }

@@ -14,7 +14,7 @@
     <string name="channel_ringing">Klingelnde Alarme</string>
     <string name="channel_snoozed">Schlummernde Alarme</string>
     <string name="alarm">Alarm</string>
-    <string name="tap_to_dismiss">%1$s. Zum Ausschalten tippen</string>
+    <string name="tap_to_open">%1$s. Zum Öffnen tippen</string>
     <string name="snooze_for">Schlummern (%1$s)</string>
     <string name="snoozed_until">Schlummert bis %1$s</string>
     <string name="dismiss">Ausschalten</string>
@@ -48,7 +48,7 @@
     <string name="other">Andere</string>
     <string name="open_in_calendar">Im Kalender öffnen</string>
     <string name="minutes_before">Minuten vor Beginn</string>
-    <string name="rings_short">\u0020 ·\u0020 klingelt %1$s</string>
+    <string name="rings_short">\u0020 ·\u0020 klingelt\u00A0%1$s</string>
     <string name="alarm_turn_off">Alarm ausschalten</string>
     <string name="alarm_turn_on">Alarm einschalten</string>
     <string name="no_events_until">Keine Termine bis %1$s</string>
@@ -81,7 +81,7 @@
     <string name="skip_unanswered">Unbeantwortete Einladungen überspringen</string>
     <string name="skip_free">Termine mit Status „Frei“ überspringen</string>
     <string name="snooze_late">Schlummern kurz vor Beginn</string>
-    <string name="snooze">Schlummern</string>
+    <string name="snooze_length">Schlummerdauer</string>
     <string name="late_threshold">Kurz vor Beginn heißt</string>
     <string name="or_less">%1$s oder weniger</string>
     <string name="seconds_label">Sekunden</string>
@@ -90,8 +90,7 @@
     <string name="alarm_sound">Alarmton</string>
     <string name="fade_in">Lautstärke langsam erhöhen</string>
     <string name="vibrate">Vibrieren</string>
-    <string name="ring_for">Klingeldauer</string>
-    <string name="ring_for_detail">%1$s, dann %2$s Pause und erneut klingeln</string>
+    <string name="ring_for">Klingeln beenden nach</string>
     <string name="test_alarm_detail">Klingelt in 5 Sekunden. Sperre das Handy, um den Vollbildalarm zu sehen</string>
     <string name="test_alarm_toast">Klingelt in 5 Sekunden</string>
     <string name="calendar_hidden">Ausgeblendet, klingelt nie</string>
@@ -107,4 +106,20 @@
     <string name="about">Über</string>
     <string name="check_updates">Nach Updates suchen</string>
     <string name="check_updates_detail">Version %1$s ist installiert. Öffnet die Seite mit den Versionen im Browser</string>
+    <string name="declined">Abgelehnt</string>
+    <string name="snooze_and_dismiss">Schlummern und ausschalten</string>
+    <string name="pause_for">Ohne Reaktion erneut klingeln nach</string>
+    <string name="pause_for_detail">%1$s, bis du den Alarm ausschaltest</string>
+    <string name="tap_to_dismiss_setting">Mit Knopf ausschalten</string>
+    <string name="tap_to_dismiss_detail">Einfacher als Schieben, aber man drückt auch leichter aus Versehen</string>
+    <string name="problem_no_calendars">Auf diesem Handy gibt es keine Kalender. Füge ein Konto mit Kalender hinzu und schalte die Synchronisierung ein.</string>
+    <string name="first_steps">Noch klingelt nichts. Tippe auf das Weckersymbol neben einem Termin oder schalte in den Einstellungen automatische Alarme ein.</string>
+    <plurals name="events">
+        <item quantity="one">%1$d Termin</item>
+        <item quantity="other">%1$d Termine</item>
+    </plurals>
+    <string name="hidden_event">Anstehender Termin</string>
+    <string name="privacy">Privatsphäre</string>
+    <string name="hide_details">Termindetails verbergen</string>
+    <string name="hide_details_detail">Alarme und Benachrichtigungen zeigen nur „Anstehender Termin“. Titel und Orte werden nicht gespeichert</string>
 </resources>

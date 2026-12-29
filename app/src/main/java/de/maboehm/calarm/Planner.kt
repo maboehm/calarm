@@ -61,7 +61,11 @@ object Planner {
         val byAlt = events.associateBy { it.altKey }
         val planned = events.distinctBy { it.key }.flatMap { planEvent(it, state, now) } +
             state.planned.filter { it.key == TEST_KEY }
-        val active = state.active.filter { a ->
+        // Takes over title and location as well: they may have changed, or be hidden no longer.
+        val active = state.active.map { a ->
+            val e = byKey[a.alarm.key] ?: byAlt[a.alarm.key]
+            if (e == null) a else a.copy(alarm = a.alarm.copy(title = e.title, location = e.location))
+        }.filter { a ->
             val e = byKey[a.alarm.key] ?: byAlt[a.alarm.key]
             when {
                 a.alarm.key == TEST_KEY -> true
@@ -73,6 +77,16 @@ object Planner {
             planned = planned.sortedBy { it.trigger },
             active = active,
             handled = state.handled.filterValues { it > now - 2 * DAY },
+        )
+    }
+
+    /** Applied to every state before it is shown or saved, so hidden details can't get out. */
+    fun hideDetails(state: AppState): AppState {
+        if (!state.settings.hideDetails) return state
+        fun Planned.hidden() = if (key == TEST_KEY) this else copy(title = "", location = "")
+        return state.copy(
+            planned = state.planned.map { it.hidden() },
+            active = state.active.map { it.copy(alarm = it.alarm.hidden()) },
         )
     }
 

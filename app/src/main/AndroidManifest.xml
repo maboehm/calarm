@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Every permission is explained in the README. scripts/check-permissions.sh fails if one is added. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
@@ -54,6 +55,7 @@
 
         <receiver android:name=".AlarmReceiver" android:directBootAware="true" android:exported="false" />
         <receiver android:name=".ActionReceiver" android:directBootAware="true" android:exported="false" />
+        <!-- Exported because the calendar app announces changes. All it does is read the calendar again, whoever calls. -->
         <receiver android:name=".RefreshReceiver" android:directBootAware="true" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
