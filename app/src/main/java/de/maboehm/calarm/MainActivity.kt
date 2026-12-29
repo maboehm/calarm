@@ -1,23 +1,15 @@
 package de.maboehm.calarm
 
-import android.Manifest
-import android.app.NotificationManager
-import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
 import android.database.ContentObserver
-import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.CalendarContract
-import android.provider.Settings as SystemSettings
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -27,18 +19,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.time.YearMonth
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.LocalDate
-import java.time.YearMonth
-import java.time.ZoneId
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -47,37 +36,6 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent { CalarmTheme { App() } }
     }
-}
-
-/** What the views need to show events and react to taps. */
-class CalendarUi(
-    val state: AppState,
-    val now: Long,
-    /** Changes whenever events have to be read again. */
-    val version: Int,
-    val open: (Event) -> Unit,
-    val toggle: (Event) -> Unit,
-) {
-    fun armed(e: Event) = Planner.isArmed(e, state)
-    fun canArm(e: Event) = !e.allDay && !e.canceled && e.begin > now
-}
-
-/** Loads the events of whole days [from] until (excluding) [to] and keeps them up to date. */
-@Composable
-fun rememberEvents(ui: CalendarUi, from: LocalDate, to: LocalDate): List<Event> {
-    val ctx = LocalContext.current
-    val events by produceState(emptyList<Event>(), from, to, ui.version, ui.state.settings.calendars) {
-        val zone = ZoneId.systemDefault()
-        value = withContext(Dispatchers.IO) {
-            runCatching {
-                CalendarSource.events(
-                    ctx, from.atStartOfDay(zone).toInstant().toEpochMilli(),
-                    to.atStartOfDay(zone).toInstant().toEpochMilli(), ui.state.settings,
-                )
-            }.getOrNull().orEmpty().filter { !it.canceled && it.firstDay(zone) < to && it.lastDay(zone) >= from }
-        }
-    }
-    return events
 }
 
 @Composable
@@ -112,62 +70,6 @@ private fun App() {
     }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     if (settingsOpen) SettingsScreen(state, version) { settingsOpen = false } else Main(state, version) { settingsOpen = true }
-}
-
-@Composable
-private fun Welcome(onChange: () -> Unit) {
-    val res = LocalResources.current
-    val ctx = LocalContext.current
-    var denied by rememberSaveable { mutableStateOf(false) }
-    val ask = rememberLauncherForActivityResult(RequestMultiplePermissions()) {
-        denied = it[Manifest.permission.READ_CALENDAR] != true
-        onChange()
-    }
-    Surface(Modifier.fillMaxSize()) {
-        Column(
-            Modifier.fillMaxSize().systemBarsPadding().padding(32.dp),
-            Arrangement.Center, Alignment.CenterHorizontally,
-        ) {
-            Icon(painterResource(R.drawable.ic_alarm), null, Modifier.size(72.dp), tint = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.height(24.dp))
-            Text("Calarm", style = MaterialTheme.typography.headlineLarge)
-            Spacer(Modifier.height(12.dp))
-            Text(
-                res.getString(R.string.welcome),
-                textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(32.dp))
-            Button({ ask.launch(arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.POST_NOTIFICATIONS)) }) {
-                Text(res.getString(R.string.allow_access))
-            }
-            if (denied) TextButton({ ctx.startActivity(appSettings(ctx)) }) { Text(res.getString(R.string.open_app_settings)) }
-        }
-    }
-}
-
-fun appSettings(ctx: Context) =
-    Intent(SystemSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", ctx.packageName, null))
-
-/** The first thing that would keep alarms from getting through, with the screen that fixes it. */
-fun findProblem(ctx: Context): Pair<String, Intent>? {
-    val res = ctx.resources
-    val nm = ctx.getSystemService(NotificationManager::class.java)
-    val audio = ctx.getSystemService(android.media.AudioManager::class.java)
-    val forApp = Uri.fromParts("package", ctx.packageName, null)
-    val notificationSettings = Intent(SystemSettings.ACTION_APP_NOTIFICATION_SETTINGS)
-        .putExtra(SystemSettings.EXTRA_APP_PACKAGE, ctx.packageName)
-    return when {
-        !nm.areNotificationsEnabled() ||
-            nm.getNotificationChannel(Notifications.RING_CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE ->
-            res.getString(R.string.problem_notifications) to notificationSettings
-        // "Display over other apps" also works (see RingService), so don't nag anyone who chose that.
-        !nm.canUseFullScreenIntent() && !SystemSettings.canDrawOverlays(ctx) ->
-            res.getString(R.string.problem_lock_screen) to
-                Intent(SystemSettings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, forApp)
-        audio.getStreamVolume(android.media.AudioManager.STREAM_ALARM) == 0 ->
-            res.getString(R.string.problem_volume) to Intent(SystemSettings.ACTION_SOUND_SETTINGS)
-        else -> null
-    }
 }
 
 fun CoroutineScope.change(ctx: Context, change: (AppState) -> AppState) {
@@ -269,72 +171,4 @@ private fun Main(state: AppState, version: Int, onSettings: () -> Unit) {
             dismissButton = { TextButton({ pending = null }) { Text(res.getString(R.string.cancel)) } },
         )
     }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun EventSheet(e: Event, ui: CalendarUi, onLead: (Int) -> Unit) {
-    val res = LocalResources.current
-    val ctx = LocalContext.current
-    val zone = ZoneId.systemDefault()
-    val multiDay = e.firstDay(zone) != e.lastDay(zone)
-    val day = e.firstDay(zone).localized("EEEEdMMMM") +
-        if (multiDay && e.allDay) " – " + e.lastDay(zone).localized("EEEEdMMMM") else ""
-    val endDay = if (multiDay) e.lastDay(zone).localized("EEEEdMMMM") + ", " else ""
-    val armed = ui.armed(e)
-    var custom by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp)) {
-        Text(e.title, style = MaterialTheme.typography.headlineSmall)
-        Text(
-            if (e.allDay) res.getString(R.string.day_all_day, day) else "$day, ${clock(ctx, e.begin)} – $endDay${clock(ctx, e.end)}",
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        if (e.location.isNotBlank()) Text(e.location, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
-        Spacer(Modifier.height(16.dp))
-        when {
-            e.allDay -> Text(res.getString(R.string.all_day_no_alarm))
-            !ui.canArm(e) -> Text(res.getString(R.string.already_started))
-            else -> {
-                Row(
-                    Modifier.fillMaxWidth().clickable { ui.toggle(e) }.padding(vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(res.getString(R.string.alarm), style = MaterialTheme.typography.titleMedium)
-                        val next = Planner.planEvent(e, ui.state, ui.now)
-                        Text(
-                            when {
-                                !armed -> res.getString(R.string.off)
-                                next.isEmpty() -> res.getString(R.string.already_rang)
-                                else -> res.getString(R.string.rings_at, next.joinToString(" + ") { clock(ctx, it.trigger) })
-                            },
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Switch(armed, { ui.toggle(e) })
-                }
-                if (armed) FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
-                    val lead = Planner.lead(e, ui.state)
-                    Planner.leadChoices(e, ui.state).forEach { m ->
-                        FilterChip(m == lead, { onLead(m) }, { Text(if (m == 0) res.getString(R.string.at_start) else minutes(res, m)) })
-                    }
-                    FilterChip(false, { custom = true }, { Text(res.getString(R.string.other)) })
-                }
-            }
-        }
-        TextButton(
-            {
-                val uri = ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, e.eventId)
-                runCatching {
-                    ctx.startActivity(
-                        Intent(Intent.ACTION_VIEW, uri)
-                            .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, e.begin)
-                            .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, e.end)
-                    )
-                }
-            },
-            Modifier.align(Alignment.End),
-        ) { Text(res.getString(R.string.open_in_calendar)) }
-    }
-    if (custom) NumberDialog(res.getString(R.string.minutes_before), Planner.lead(e, ui.state), 0..1440, { custom = false }) { onLead(it) }
 }
