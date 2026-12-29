@@ -38,4 +38,8 @@ n += 1
 ins('events', calendar_id=ids['Private'], title='Birthday', dtstart=ms(u), dtend=ms(u) + 86400000, allDay=1, eventTimezone='UTC', _sync_id=f'sync{n}')
 n += 1
 ins('events', calendar_id=ids['Private'], title='Vacation', dtstart=ms(u) - 3*86400000, dtend=ms(u) + 2*86400000, allDay=1, eventTimezone='UTC', _sync_id=f'sync{n}')
+for i, title in enumerate(('Company summer party preparation', 'Public holiday in Bavaria', 'Conference registration deadline', 'School holidays', 'Release week')):
+    n += 1
+    ins('events', calendar_id=ids['Work'], title=title, dtstart=ms(u) + 86400000, dtend=ms(u) + 2*86400000, allDay=1, eventTimezone='UTC', _sync_id=f'sync{n}')
+ev('Quarterly budget alignment meeting', H(0, 8), 30); ev('Interview preparation with hiring team', H(1, 8), 20)
 print(ids, n, 'events')

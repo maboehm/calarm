@@ -40,6 +40,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+private const val RELEASES = "https://github.com/maboehm/calarm/releases"
+
 @Composable
 fun SettingsScreen(state: AppState, version: Int, onBack: () -> Unit) {
     val res = LocalResources.current
@@ -154,10 +156,13 @@ fun SettingsScreen(state: AppState, version: Int, onBack: () -> Unit) {
                 Toast.makeText(ctx, res.getString(R.string.test_alarm_toast), Toast.LENGTH_SHORT).show()
             }
 
-            Text(
-                "Calarm ${ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName}", Modifier.padding(16.dp),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Header(res.getString(R.string.about))
+            val installed = remember { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }
+            // Calarm has no internet permission, so the browser does the looking.
+            Item(res.getString(R.string.check_updates), res.getString(R.string.check_updates_detail, installed)) {
+                runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(RELEASES))) }
+                    .onFailure { Toast.makeText(ctx, RELEASES, Toast.LENGTH_LONG).show() }
+            }
     }
     dialog?.invoke()
 }

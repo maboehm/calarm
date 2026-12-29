@@ -104,4 +104,7 @@
     <string name="lead_choices_detail">Werden angeboten, wenn du den Alarm eines Termins änderst. „Zum Beginn“ und „Andere“ gibt es immer.</string>
     <string name="remove">Entfernen</string>
     <string name="done">Fertig</string>
+    <string name="about">Über</string>
+    <string name="check_updates">Nach Updates suchen</string>
+    <string name="check_updates_detail">Version %1$s ist installiert. Öffnet die Seite mit den Versionen im Browser</string>
 </resources>

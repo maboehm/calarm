@@ -27,6 +27,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -193,12 +195,14 @@ private fun layout(events: List<Event>): List<Slot> {
 
 private val HOUR: Dp = 56.dp
 private val GUTTER = 44.dp
+private val LINE = 12.sp // line height of titles in the week view
 
 @Composable
 fun WeekView(ui: CalendarUi, toToday: Int, onMonth: (YearMonth) -> Unit) {
     val base = remember { today().weekStart() }
     val pager = rememberPagerState(CENTER) { 2 * CENTER }
     val density = LocalDensity.current
+    val hourSize = with(density) { minOf(10.sp.toDp(), 12.dp).toSp() } // the column does not grow with the font
     val scroll = rememberScrollState(with(density) { (HOUR * 7).roundToPx() })
     LaunchedEffect(toToday) { if (toToday > 0) pager.animateScrollToPage(CENTER + ChronoUnit.WEEKS.between(base, today().weekStart()).toInt()) }
     LaunchedEffect(pager.currentPage) { onMonth(YearMonth.from(base.plusWeeks((pager.currentPage - CENTER).toLong()).plusDays(3))) }
@@ -218,7 +222,7 @@ fun WeekView(ui: CalendarUi, toToday: Int, onMonth: (YearMonth) -> Unit) {
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                         DayLabel(d)
                         val all = longByDay[d].orEmpty()
-                        all.take(2).forEach { Block(it, ui, Modifier.fillMaxWidth().height(18.dp).padding(1.dp)) }
+                        all.take(2).forEach { Block(it, ui, with(density) { LINE.toDp() } + 6.dp, Modifier.fillMaxWidth().padding(vertical = 1.dp)) }
                         if (all.size > 2) Text("+${all.size - 2}", fontSize = 10.sp)
                     }
                 }
@@ -228,7 +232,7 @@ fun WeekView(ui: CalendarUi, toToday: Int, onMonth: (YearMonth) -> Unit) {
                 Box(Modifier.width(GUTTER).fillMaxHeight()) {
                     for (h in 1..23) Text(
                         "%02d:00".format(h), Modifier.offset(y = HOUR * h - 8.dp).fillMaxWidth().padding(end = 6.dp),
-                        textAlign = TextAlign.End, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.End, fontSize = hourSize, maxLines = 1, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 Box(Modifier.weight(1f).fillMaxHeight()) {
@@ -257,7 +261,7 @@ private fun DayColumn(day: LocalDate, events: List<Event>, ui: CalendarUi, zone:
             val top = hour(s.event.begin)
             val height = (HOUR * (hour(s.event.end) - top)).coerceAtLeast(18.dp)
             val w = maxWidth / s.columns
-            Block(s.event, ui, Modifier.offset(w * s.column, HOUR * top).size(w, height).padding(0.5.dp))
+            Block(s.event, ui, height, Modifier.offset(w * s.column, HOUR * top).width(w))
         }
         if (day == today()) HorizontalDivider(
             Modifier.offset(y = HOUR * hour(ui.now)), 2.dp, MaterialTheme.colorScheme.error,
@@ -265,22 +269,28 @@ private fun DayColumn(day: LocalDate, events: List<Event>, ui: CalendarUi, zone:
     }
 }
 
+/** Shows only as many lines of the title as fit completely into [height], and the alarm icon if there is room for it. */
 @Composable
-private fun Block(e: Event, ui: CalendarUi, modifier: Modifier) {
+private fun Block(e: Event, ui: CalendarUi, height: Dp, modifier: Modifier) {
     val res = LocalResources.current
     val armed = ui.armed(e)
     val (bg, fg) = colors(e, armed)
     val shape = RoundedCornerShape(4.dp)
+    val line = with(LocalDensity.current) { LINE.toDp() }
+    val room = height - 1.dp
+    val icon = armed && room >= line + 14.dp
+    val lines = ((room - if (icon) 14.dp else 0.dp) / line).toInt().coerceAtLeast(1)
     Column(
-        modifier.clip(shape).background(bg)
+        modifier.height(height).padding(0.5.dp).clip(shape).background(bg)
             .border(BorderStroke(1.dp, Color(e.color).copy(alpha = if (armed) 1f else 0.5f)), shape)
-            .clickable { ui.open(e) }.padding(horizontal = 2.dp),
+            .clickable { ui.open(e) }
+            .semantics { if (armed && !icon) stateDescription = res.getString(R.string.alarm_on) }.padding(horizontal = 2.dp),
     ) {
         Text(
-            e.title, color = fg, fontSize = 10.sp, lineHeight = 12.sp, overflow = TextOverflow.Clip,
+            e.title, color = fg, fontSize = 10.sp, lineHeight = LINE, overflow = TextOverflow.Clip, maxLines = lines,
             textDecoration = if (e.declined) TextDecoration.LineThrough else null,
         )
-        if (armed) Icon(painterResource(R.drawable.ic_alarm), res.getString(R.string.alarm_on), Modifier.padding(top = 2.dp).size(12.dp), tint = fg)
+        if (icon) Icon(painterResource(R.drawable.ic_alarm), res.getString(R.string.alarm_on), Modifier.padding(top = 2.dp).size(12.dp), tint = fg)
     }
 }
 

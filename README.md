@@ -20,7 +20,37 @@ It reads the calendars already synced to the phone, so there is no sign-in. It h
 
 ## Installing
 
-Copy the APK to the phone and open it. Calarm asks for calendar and notification access on first start.
+Download the APK from the [releases page](https://github.com/maboehm/calarm/releases) and open it. Calarm asks for
+calendar and notification access on first start.
+
+## Updating
+
+Calarm does not update itself, on purpose: that would need internet access and the right to install apps. An app that
+reads all your calendars should have neither. Instead, use one of these:
+
+- [Obtainium](https://github.com/ImranR98/Obtainium): add `https://github.com/maboehm/calarm` once, and it tells you about
+  new releases and installs them.
+- Settings > Check for updates in Calarm opens the releases page in the browser.
+
+Android only accepts updates signed with the same key as the installed app.
+
+### If Android blocks the update
+
+Google is introducing [developer verification](https://developer.android.com/developer-verification): phones with Google
+services will block apps from developers who are not registered with Google. Calarm is not registered. As of December 2026
+this only affects some app stores in four countries, but it is to reach all countries and ways of installing
+[during 2027](https://developer.android.com/blog/posts/android-developer-verification-2027).
+
+Once it reaches your phone, new installs and updates of Calarm fail. Google only describes installs and updates as
+blocked, so an installed version should keep working. To install updates again, do this once
+([Google's guide](https://support.google.com/android/answer/17588095)):
+
+1. In the developer options, turn on "Allow apps from unverified developers".
+2. Restart the phone and wait 24 hours.
+3. Confirm, and choose "indefinitely". After the 7-day option, updates would probably stop again.
+
+This setting applies to all apps, not just Calarm. Installing with `adb install` works without it.
+Registering Calarm is the alternative, and only worth it if many other people use it.
 
 ## Building
 

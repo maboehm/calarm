@@ -104,4 +104,7 @@
     <string name="lead_choices_detail">Offered when you change the alarm of a single event. “At start” and “Other” are always there.</string>
     <string name="remove">Remove</string>
     <string name="done">Done</string>
+    <string name="about">About</string>
+    <string name="check_updates">Check for updates</string>
+    <string name="check_updates_detail">Version %1$s is installed. Opens the releases page in your browser</string>
 </resources>
