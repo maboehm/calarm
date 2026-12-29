@@ -1,5 +1,5 @@
-# Source this: points all Android tooling at the self-contained copy in .tooling/
-ROOT="${CALARM_ROOT:-/Users/marcel/dev/x/calarm}"
+# Source this in zsh: points all Android tooling at the self-contained copy in .tooling/
+ROOT="${CALARM_ROOT:-${${(%):-%x}:a:h:h}}"
 export JAVA_HOME="${CALARM_JAVA_HOME:-/Applications/Android Studio.app/Contents/jbr/Contents/Home}"
 export ANDROID_HOME="$ROOT/.tooling/sdk" ANDROID_SDK_ROOT="$ROOT/.tooling/sdk"
 export ANDROID_USER_HOME="$ROOT/.tooling/home" ANDROID_EMULATOR_HOME="$ROOT/.tooling/home"

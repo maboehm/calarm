@@ -13,10 +13,52 @@ It reads the calendars already synced to the phone, so there is no sign-in. It h
 - Snooze is 5 minutes, or 30 seconds when the start is 5 minutes away or less.
 - Unanswered alarms ring for 10 minutes, pause for 5, and repeat until dismissed (configurable)
 - Moved events ring at the new time. Deleted and cancelled events stop ringing.
-- Alarms survive a reboot, even before the first unlock. For this, titles and times of planned alarms
-  are kept in storage that is readable before unlocking.
+- Alarms survive a reboot, even before the first unlock.
 - To open over the lock screen, Calarm needs Android's full-screen permission (on by default) or "Display over other apps".
   If neither is allowed, the app shows a warning that leads to the first one.
+
+## Privacy and security
+
+Calarm can't send anything anywhere: it has no internet permission. It never changes your calendars, as it can only
+read them. There are no ads, no analytics and no accounts.
+
+| Permission | Why |
+| --- | --- |
+| `READ_CALENDAR` | Read your events |
+| `POST_NOTIFICATIONS` | Show ringing and snoozed alarms |
+| `USE_EXACT_ALARM` | Ring on the minute |
+| `USE_FULL_SCREEN_INTENT` | Open the alarm over the lock screen |
+| `SYSTEM_ALERT_WINDOW` | Other way to do that ("Display over other apps"). Off unless you allow it |
+| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SYSTEM_EXEMPTED` | Keep ringing in the background |
+| `RECEIVE_BOOT_COMPLETED` | Set the alarms again after a reboot |
+| `VIBRATE`, `WAKE_LOCK` | Vibrate, and stay awake while ringing |
+
+Good to know:
+
+- **Lock screen:** a ringing alarm shows the event's title, time and location without unlocking.
+- **Storage:** settings and the title, time and location of alarms planned for the next 14 days are kept in one file
+  that only Calarm can read. It is readable before the first unlock after a reboot, otherwise alarms would be missed then.
+- **Backup:** Calarm is not part of cloud backups. Some phones may still copy its data when you move to a new phone.
+- **Sound:** an alarm sound you pick is played from where it is stored, not copied.
+
+### Check it yourself
+
+You need `apksigner` and `aapt2` from the Android SDK build tools, with `ANDROID_HOME` set.
+
+    apksigner verify --print-certs calarm-v1.2.3.apk    # who signed it
+    scripts/check-permissions.sh calarm-v1.2.3.apk      # what it may do
+
+The SHA-256 digest of the certificate must be `4613deb5bc482ad3ef9384c757cfe72c541e304496fb6c3acd348771b0fc8afd`.
+
+To check that a release was built from this source, build the same version from a clone and compare the contents:
+
+    git checkout v1.2.3
+    CALARM_VERSION_NAME=1.2.3 ./gradlew assembleRelease
+    scripts/compare-apk.py calarm-v1.2.3.apk app/build/outputs/apk/release/app-release-unsigned.apk
+
+Reading the code: it is about 2,400 lines, and [CONTRIBUTING.md](CONTRIBUTING.md) says what is where. Start with
+`AndroidManifest.xml` (what the app may do) and `CalendarSource.kt` (all calendar access). Releases are built by
+[GitHub Actions](.github/workflows/release.yml), and the signing key is never available to build code.
 
 ## Installing
 
@@ -57,6 +99,8 @@ This setting applies to all apps, not just Calarm. Installing with `adb install`
 Registering Calarm is the alternative, and only worth it if many other people use it.
 
 ## Building
+
+Want to change something? See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 `./gradlew assembleRelease` needs JDK 21 and the Android SDK. Without `keystore/` the APK is unsigned.
 

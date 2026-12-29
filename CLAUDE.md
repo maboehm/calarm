@@ -6,6 +6,8 @@ Android app (Kotlin, Compose, single module). The user does not read the code; v
 - `Engine.kt`: persisted state (JSON, device-protected storage), registers one system alarm for the next due item.
 - `RingService` rings exactly while `state.ringing` is non-empty; `RingActivity` is the lock screen UI.
 - `CalendarSource.kt`: read-only access to the calendar provider. Keys use sync ids, falling back to row ids.
+- Accessibility: text contrast 4.5:1 (`textOn`), labels for screen readers, usable at font scale 2.0 and in landscape.
+- New permissions go into `scripts/check-permissions.sh` and the table in the README. `CONTRIBUTING.md` lists all files.
 - All UI text lives in `values/strings.xml` and `values-de/strings.xml`; keep both complete (lint fails otherwise).
 - The version comes from the release tag. `appVersion` in `app/build.gradle.kts` is the fallback for local builds; the version code is derived from it.
 - Changing dependencies needs new checksums, see README. Verify with an empty `GRADLE_USER_HOME`: a warm cache hides missing entries.
