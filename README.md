@@ -12,6 +12,7 @@ It reads the calendars already synced to the phone, so there is no sign-in. It h
 - If an alarm is set too late for that, it rings 5 minutes, 1 minute or 0 minutes before the start, whichever comes next.
 - Snooze is 5 minutes, or 30 seconds when the start is 5 minutes away or less.
 - Unanswered alarms ring for 10 minutes, pause for 5, and repeat until dismissed (configurable)
+- The list, week and month can show all events, only those with an alarm, or only those without.
 - Moved events ring at the new time. Deleted and cancelled events stop ringing.
 - Alarms survive a reboot, even before the first unlock.
 - To open over the lock screen, Calarm needs Android's full-screen permission (on by default) or "Display over other apps".

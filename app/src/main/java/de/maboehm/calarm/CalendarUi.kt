@@ -44,7 +44,10 @@ class CalendarUi(
     fun canArm(e: Event) = !e.allDay && !e.canceled && e.begin > now
 }
 
-/** Loads the events of whole days [from] until (excluding) [to] and keeps them up to date. Null while loading for the first time. */
+/**
+ * Loads the events of whole days [from] until (excluding) [to] that pass the filter, and keeps them up to date.
+ * Null while loading for the first time.
+ */
 @Composable
 fun rememberEvents(ui: CalendarUi, from: LocalDate, to: LocalDate): List<Event>? {
     val ctx = LocalContext.current
@@ -59,8 +62,13 @@ fun rememberEvents(ui: CalendarUi, from: LocalDate, to: LocalDate): List<Event>?
             }.getOrNull().orEmpty().filter { !it.canceled && it.firstDay(zone) < to && it.lastDay(zone) >= from }
         }
     }
-    return events
+    return events?.filter { Planner.isShown(it, ui.state) }
 }
+
+/** What to say where there is nothing to show. */
+@Composable
+fun noEvents(ui: CalendarUi) =
+    stringResource(if (ui.state.settings.filter == Filter.ALL) R.string.no_events else R.string.no_matching_events)
 
 const val CENTER = 5000 // pagers start in the middle so you can swipe both ways
 

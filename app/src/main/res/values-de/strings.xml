@@ -51,7 +51,6 @@
     <string name="rings_short">\u0020 ·\u0020 klingelt\u00A0%1$s</string>
     <string name="alarm_turn_off">Alarm ausschalten</string>
     <string name="alarm_turn_on">Alarm einschalten</string>
-    <string name="no_events_until">Keine Termine bis %1$s</string>
     <string name="show_more">Mehr anzeigen</string>
     <string name="alarm_on">Alarm an</string>
     <string name="no_events">Keine Termine</string>
@@ -122,4 +121,11 @@
     <string name="privacy">Privatsphäre</string>
     <string name="hide_details">Termindetails verbergen</string>
     <string name="hide_details_detail">Alarme und Benachrichtigungen zeigen nur „Anstehender Termin“. Titel und Orte werden nicht gespeichert</string>
+    <string name="filter">Filter</string>
+    <string name="filter_all">Alle Termine</string>
+    <string name="filter_with">Nur Termine mit Alarm</string>
+    <string name="filter_without">Nur Termine ohne Alarm</string>
+    <string name="show_all">Alle zeigen</string>
+    <string name="no_matching_events">Keine passenden Termine</string>
+    <string name="nothing_until">%1$s bis %2$s</string>
 </resources>

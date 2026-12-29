@@ -20,6 +20,13 @@ object Planner {
         return state.occurrence(e)?.armed ?: state.series(e)?.armed ?: ruleMatches(e, state.settings)
     }
 
+    /** Whether the calendar views show this event. */
+    fun isShown(e: Event, state: AppState): Boolean = when (state.settings.filter) {
+        Filter.ALL -> true
+        Filter.WITH_ALARM -> isArmed(e, state)
+        Filter.WITHOUT_ALARM -> !isArmed(e, state)
+    }
+
     fun ownLead(e: Event, state: AppState): Int? = state.occurrence(e)?.leadMin ?: state.series(e)?.leadMin
 
     fun inheritedLead(e: Event, state: AppState): Int =

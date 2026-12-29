@@ -22,6 +22,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -107,6 +111,7 @@ private fun Main(state: AppState, version: Int, onSettings: () -> Unit) {
         val target = !Planner.isArmed(e, state)
         request(e) { s, sc -> Planner.setArmed(s, e, target, sc) }
     }
+    fun setFilter(filter: Filter) = scope.change(ctx) { it.copy(settings = it.settings.copy(filter = filter)) }
     val ui = CalendarUi(state, now, version, { opened = it }, ::toggle)
 
     Scaffold(
@@ -114,6 +119,7 @@ private fun Main(state: AppState, version: Int, onSettings: () -> Unit) {
             TopAppBar(
                 title = { Text(month.atDay(1).localized(if (month.year == YearMonth.now().year) "LLLL" else "yyyyLLLL")) },
                 actions = {
+                    FilterMenu(state.settings.filter) { setFilter(it) }
                     IconButton({ toToday++ }) { Icon(painterResource(R.drawable.ic_today), stringResource(R.string.today)) }
                     IconButton(onSettings) { Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings)) }
                 },
@@ -149,6 +155,11 @@ private fun Main(state: AppState, version: Int, onSettings: () -> Unit) {
                     MaterialTheme.colorScheme.secondaryContainer, onSettings,
                 )
             }
+            // The filter is remembered, so make sure nobody wonders where their events are.
+            if (state.settings.filter != Filter.ALL) Banner(
+                filterName(state.settings.filter), stringResource(R.string.show_all),
+                MaterialTheme.colorScheme.secondaryContainer,
+            ) { setFilter(Filter.ALL) }
             when (view) {
                 1 -> WeekView(ui, toToday) { month = it }
                 2 -> MonthView(ui, toToday) { month = it }
@@ -179,6 +190,38 @@ private fun Main(state: AppState, version: Int, onSettings: () -> Unit) {
             confirmButton = {},
             dismissButton = { TextButton({ pending = null }) { Text(stringResource(R.string.cancel)) } },
         )
+    }
+}
+
+@Composable
+private fun filterName(filter: Filter) = stringResource(
+    when (filter) {
+        Filter.ALL -> R.string.filter_all
+        Filter.WITH_ALARM -> R.string.filter_with
+        Filter.WITHOUT_ALARM -> R.string.filter_without
+    }
+)
+
+@Composable
+private fun FilterMenu(current: Filter, onPick: (Filter) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton({ open = true }) {
+            Icon(
+                painterResource(R.drawable.ic_filter), stringResource(R.string.filter),
+                tint = if (current == Filter.ALL) LocalContentColor.current else MaterialTheme.colorScheme.primary,
+            )
+        }
+        DropdownMenu(open, { open = false }) {
+            Filter.entries.forEach { filter ->
+                DropdownMenuItem(
+                    text = { Text(filterName(filter)) },
+                    onClick = { open = false; onPick(filter) },
+                    modifier = Modifier.semantics { selected = filter == current; role = Role.RadioButton },
+                    leadingIcon = { RadioButton(filter == current, null) },
+                )
+            }
+        }
     }
 }
 

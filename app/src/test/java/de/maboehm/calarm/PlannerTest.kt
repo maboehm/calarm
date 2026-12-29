@@ -148,6 +148,17 @@ class PlannerTest {
         assertEquals(listOf(30, 0), Planner.leadChoices(e, AppState(Settings(leadChoices = emptyList()))))
     }
 
+    @Test fun filterShowsEventsByAlarm() {
+        val byRule = ev(60); val plain = ev(60, "b", "Lunch"); val byHand = ev(60, "c", "Lunch")
+        val base = Planner.setArmed(AppState(Settings(ruleTitles = listOf("plan"))), byHand, true, Scope.OCCURRENCE)
+        fun shown(f: Filter) = base.copy(settings = base.settings.copy(filter = f)).let { s ->
+            listOf(byRule, plain, byHand).filter { Planner.isShown(it, s) }
+        }
+        assertEquals(listOf(byRule, plain, byHand), shown(Filter.ALL))
+        assertEquals(listOf(byRule, byHand), shown(Filter.WITH_ALARM))
+        assertEquals(listOf(plain), shown(Filter.WITHOUT_ALARM))
+    }
+
     @Test fun hiddenDetailsAreRemovedAndComeBack() {
         val e = ev(60).copy(location = "Room"); val t = e.begin - 30 * MINUTE
         val s = armed(e, Settings(hideDetails = true, finalAlarm = true)).sync(e)

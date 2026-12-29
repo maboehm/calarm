@@ -46,6 +46,10 @@ data class Override(val armed: Boolean? = null, val leadMin: Int? = null) {
     val isEmpty get() = armed == null && leadMin == null
 }
 
+/** Which events the calendar views show. Has no influence on what rings. */
+@Serializable
+enum class Filter { ALL, WITH_ALARM, WITHOUT_ALARM }
+
 @Serializable
 data class Settings(
     val leadMin: Int = 30,
@@ -73,6 +77,7 @@ data class Settings(
     val skipUnanswered: Boolean = true,
     val calendars: Map<String, CalendarPref> = emptyMap(),
     val view: Int = 0,
+    val filter: Filter = Filter.ALL,
     /** 0 follows the system, 1 is light, 2 is dark. */
     val theme: Int = 0,
 )
