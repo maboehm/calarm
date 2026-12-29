@@ -41,6 +41,10 @@ services will block apps from developers who are not registered with Google. Cal
 this only affects some app stores in four countries, but it is to reach all countries and ways of installing
 [during 2027](https://developer.android.com/blog/posts/android-developer-verification-2027).
 
+This is controversial. Google says it protects people from fraud and malware. Critics object that developers have to
+register with Google even for apps outside the Play Store, and that you should decide yourself what runs on your phone.
+[Keep Android Open](https://keepandroidopen.org/) explains the objections and what you can do about it. It is worth a look.
+
 Once it reaches your phone, new installs and updates of Calarm fail. Google only describes installs and updates as
 blocked, so an installed version should keep working. To install updates again, do this once
 ([Google's guide](https://support.google.com/android/answer/17588095)):
