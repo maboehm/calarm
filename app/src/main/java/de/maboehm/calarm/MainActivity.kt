@@ -2,6 +2,7 @@ package de.maboehm.calarm
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.database.ContentObserver
 import android.os.Bundle
 import android.os.Handler
@@ -19,6 +20,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -114,56 +116,54 @@ private fun Main(state: AppState, version: Int, onSettings: () -> Unit) {
     fun setFilter(filter: Filter) = scope.change(ctx) { it.copy(settings = it.settings.copy(filter = filter)) }
     val ui = CalendarUi(state, now, version, { opened = it }, ::toggle)
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(month.atDay(1).localized(if (month.year == YearMonth.now().year) "LLLL" else "yyyyLLLL")) },
-                actions = {
-                    FilterMenu(state.settings.filter) { setFilter(it) }
-                    IconButton({ toToday++ }) { Icon(painterResource(R.drawable.ic_today), stringResource(R.string.today)) }
-                    IconButton(onSettings) { Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings)) }
-                },
-            )
-        },
-        bottomBar = {
-            NavigationBar {
-                listOf(
-                    stringResource(R.string.view_list) to R.drawable.ic_list,
-                    stringResource(R.string.view_week) to R.drawable.ic_week,
-                    stringResource(R.string.view_month) to R.drawable.ic_month,
-                ).forEachIndexed { i, (name, icon) ->
-                        NavigationBarItem(
-                            selected = view == i,
-                            onClick = { view = i; scope.change(ctx) { it.copy(settings = it.settings.copy(view = i)) } },
-                            icon = { Icon(painterResource(icon), null) },
-                            label = { Text(name) },
-                        )
-                    }
-            }
-        },
-    ) { padding ->
-        Column(Modifier.padding(padding).fillMaxSize()) {
-            val shown = problem
-            if (shown != null) {
-                val (text, fix) = shown
-                Banner(text, stringResource(R.string.fix), MaterialTheme.colorScheme.errorContainer) {
-                    runCatching { ctx.startActivity(fix) }
-                }
-            } else if (nothingSetUp) {
-                Banner(
-                    stringResource(R.string.first_steps), stringResource(R.string.settings),
-                    MaterialTheme.colorScheme.secondaryContainer, onSettings,
+    fun show(tab: Int) {
+        view = tab
+        scope.change(ctx) { it.copy(settings = it.settings.copy(view = tab)) }
+    }
+    // In landscape height is scarce, so the tabs go to the side.
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    Row(Modifier.fillMaxSize()) {
+        if (landscape) TabRail(view, ::show)
+        Scaffold(
+            Modifier.weight(1f).consumeWindowInsets(
+                if (landscape) WindowInsets.safeDrawing.only(WindowInsetsSides.Start) else WindowInsets(0)
+            ),
+            topBar = {
+                TopAppBar(
+                    title = { Text(month.atDay(1).localized(if (month.year == YearMonth.now().year) "LLLL" else "yyyyLLLL")) },
+                    actions = {
+                        FilterMenu(state.settings.filter) { setFilter(it) }
+                        IconButton({ toToday++ }) { Icon(painterResource(R.drawable.ic_today), stringResource(R.string.today)) }
+                        IconButton(onSettings) { Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings)) }
+                    },
                 )
-            }
-            // The filter is remembered, so make sure nobody wonders where their events are.
-            if (state.settings.filter != Filter.ALL) Banner(
-                filterName(state.settings.filter), stringResource(R.string.show_all),
-                MaterialTheme.colorScheme.secondaryContainer,
-            ) { setFilter(Filter.ALL) }
-            when (view) {
-                1 -> WeekView(ui, toToday) { month = it }
-                2 -> MonthView(ui, toToday) { month = it }
-                else -> ListView(ui, toToday) { month = it }
+            },
+            bottomBar = { if (!landscape) TabBar(view, ::show) },
+        ) { padding ->
+            Column(Modifier.padding(padding).fillMaxSize()) {
+                val shown = problem
+                if (shown != null) {
+                    val (text, fix) = shown
+                    Banner(text, stringResource(R.string.fix), MaterialTheme.colorScheme.errorContainer) {
+                        runCatching { ctx.startActivity(fix) }
+                    }
+                } else if (nothingSetUp) {
+                    Banner(
+                        stringResource(R.string.first_steps), stringResource(R.string.settings),
+                        MaterialTheme.colorScheme.secondaryContainer, onSettings,
+                    )
+                }
+                // The filter is remembered, so make sure nobody wonders where their events are.
+                if (state.settings.filter != Filter.ALL) Banner(
+                    filterName(state.settings.filter), stringResource(R.string.show_all),
+                    MaterialTheme.colorScheme.secondaryContainer,
+                ) { setFilter(Filter.ALL) }
+                when (view) {
+                    1 -> WeekView(ui, toToday) { month = it }
+                    2 -> MonthView(ui, toToday) { month = it }
+                    else -> ListView(ui, toToday) { month = it }
+                }
             }
         }
     }
@@ -189,6 +189,35 @@ private fun Main(state: AppState, version: Int, onSettings: () -> Unit) {
             },
             confirmButton = {},
             dismissButton = { TextButton({ pending = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+}
+
+private val tabs = listOf(
+    R.string.view_list to R.drawable.ic_list,
+    R.string.view_week to R.drawable.ic_week,
+    R.string.view_month to R.drawable.ic_month,
+)
+
+@Composable
+private fun TabBar(current: Int, onPick: (Int) -> Unit) = ShortNavigationBar {
+    tabs.forEachIndexed { i, (name, icon) ->
+        ShortNavigationBarItem(
+            selected = current == i, onClick = { onPick(i) },
+            icon = { Icon(painterResource(icon), null) }, label = { Text(stringResource(name)) },
+        )
+    }
+}
+
+@Composable
+private fun TabRail(current: Int, onPick: (Int) -> Unit) = NavigationRail(
+    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+    windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start),
+) {
+    tabs.forEachIndexed { i, (name, icon) ->
+        NavigationRailItem(
+            selected = current == i, onClick = { onPick(i) },
+            icon = { Icon(painterResource(icon), null) }, label = { Text(stringResource(name)) },
         )
     }
 }
