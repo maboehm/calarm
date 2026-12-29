@@ -16,9 +16,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
@@ -39,18 +41,21 @@ private val LINE = 12.sp // line height of titles in the week view
 
 @Composable
 fun WeekView(ui: CalendarUi, toToday: Int, onMonth: (YearMonth) -> Unit) {
+    val ctx = LocalContext.current
     val base = remember { today().weekStart() }
     val pager = rememberPagerState(CENTER) { 2 * CENTER }
     val density = LocalDensity.current
     val hourSize = with(density) { minOf(10.sp.toDp(), 12.dp).toSp() } // the column does not grow with the font
     val scroll = rememberScrollState(with(density) { (HOUR * 7).roundToPx() })
-    LaunchedEffect(toToday) { if (toToday > 0) pager.animateScrollToPage(CENTER + ChronoUnit.WEEKS.between(base, today().weekStart()).toInt()) }
+    LaunchedEffect(toToday) {
+        if (toToday > 0) pager.animateScrollToPage(CENTER + ChronoUnit.WEEKS.between(base, today().weekStart()).toInt())
+    }
     LaunchedEffect(pager.currentPage) { onMonth(YearMonth.from(base.plusWeeks((pager.currentPage - CENTER).toLong()).plusDays(3))) }
 
     HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
         val start = base.plusWeeks((page - CENTER).toLong())
         val days = List(7) { start.plusDays(it.toLong()) }
-        val events = rememberEvents(ui, start, start.plusDays(7))
+        val events = rememberEvents(ui, start, start.plusDays(7)).orEmpty()
         val zone = ZoneId.systemDefault()
         // Events of a day or longer go to the top, like all-day events.
         val (long, timed) = events.partition { it.allDay || it.end - it.begin >= DAY }
@@ -62,7 +67,9 @@ fun WeekView(ui: CalendarUi, toToday: Int, onMonth: (YearMonth) -> Unit) {
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                         DayLabel(d)
                         val all = longByDay[d].orEmpty()
-                        all.take(2).forEach { Block(it, ui, with(density) { LINE.toDp() } + 6.dp, Modifier.fillMaxWidth().padding(vertical = 1.dp)) }
+                        all.take(2).forEach {
+                            Block(it, ui, with(density) { LINE.toDp() } + 6.dp, Modifier.fillMaxWidth().padding(vertical = 1.dp))
+                        }
                         if (all.size > 2) Text("+${all.size - 2}", fontSize = 10.sp)
                     }
                 }
@@ -71,7 +78,7 @@ fun WeekView(ui: CalendarUi, toToday: Int, onMonth: (YearMonth) -> Unit) {
             Row(Modifier.weight(1f).verticalScroll(scroll).height(HOUR * 24)) {
                 Box(Modifier.width(GUTTER).fillMaxHeight()) {
                     for (h in 1..23) Text(
-                        "%02d:00".format(h), Modifier.offset(y = HOUR * h - 8.dp).fillMaxWidth().padding(end = 6.dp),
+                        hourLabel(ctx, h), Modifier.offset(y = HOUR * h - 8.dp).fillMaxWidth().padding(end = 6.dp),
                         textAlign = TextAlign.End, fontSize = hourSize, maxLines = 1, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -112,6 +119,7 @@ private fun DayColumn(day: LocalDate, events: List<Event>, ui: CalendarUi, zone:
 /** Shows only as many lines of the title as fit completely into [height], and the alarm icon if there is room for it. */
 @Composable
 private fun Block(e: Event, ui: CalendarUi, height: Dp, modifier: Modifier) {
+    val ctx = LocalContext.current
     val res = LocalResources.current
     val armed = ui.armed(e)
     val (bg, fg) = colors(e, armed)
@@ -124,13 +132,18 @@ private fun Block(e: Event, ui: CalendarUi, height: Dp, modifier: Modifier) {
         modifier.height(height).padding(0.5.dp).clip(shape).background(bg)
             .border(BorderStroke(1.dp, Color(e.color).copy(alpha = if (armed) 1f else 0.5f)), shape)
             .clickable { ui.open(e) }
-            .semantics { if (armed && !icon) stateDescription = res.getString(R.string.alarm_on) }.padding(horizontal = 2.dp),
+            // The visible text is cut to fit, so screen readers get all of it.
+            .semantics {
+                contentDescription = "${e.title}, ${eventTime(ctx, e)}"
+                if (armed) stateDescription = res.getString(R.string.alarm_on)
+            }
+            .padding(horizontal = 2.dp),
     ) {
         Text(
             e.title, color = fg, fontSize = 10.sp, lineHeight = LINE, overflow = TextOverflow.Clip, maxLines = lines,
             textDecoration = if (e.declined) TextDecoration.LineThrough else null,
         )
-        if (icon) Icon(painterResource(R.drawable.ic_alarm), res.getString(R.string.alarm_on), Modifier.padding(top = 2.dp).size(12.dp), tint = fg)
+        if (icon) Icon(painterResource(R.drawable.ic_alarm), null, Modifier.padding(top = 2.dp).size(12.dp), tint = fg)
     }
 }
 

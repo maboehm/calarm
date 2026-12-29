@@ -9,17 +9,17 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import java.time.YearMonth
 
 @Composable
 fun ListView(ui: CalendarUi, toToday: Int, onMonth: (YearMonth) -> Unit) {
-    val res = LocalResources.current
     val start = remember(ui.now / MINUTE) { today() }
     var days by rememberSaveable { mutableLongStateOf(45L) }
     val until = start.plusDays(days)
-    val groups = byDay(rememberEvents(ui, start, until), start, until, once = true).toList()
+    val events = rememberEvents(ui, start, until)
+    val groups = byDay(events.orEmpty(), start, until, once = true).toList()
     val list = rememberLazyListState()
     LaunchedEffect(toToday) { if (toToday > 0) list.animateScrollToItem(0) }
     val first by remember { derivedStateOf { list.firstVisibleItemIndex } }
@@ -34,8 +34,11 @@ fun ListView(ui: CalendarUi, toToday: Int, onMonth: (YearMonth) -> Unit) {
         }
         item {
             Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                if (groups.isEmpty()) Text(res.getString(R.string.no_events_until, until.localized("dMMMM")), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (days < 720) TextButton({ days += 45 }) { Text(res.getString(R.string.show_more)) }
+                if (events?.isEmpty() == true) Text(
+                    stringResource(R.string.no_events_until, until.localized("dMMMM")),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (days < 720) TextButton({ days += 45 }) { Text(stringResource(R.string.show_more)) }
             }
         }
     }

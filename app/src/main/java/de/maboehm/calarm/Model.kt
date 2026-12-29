@@ -62,6 +62,8 @@ data class Settings(
     val soundUri: String? = null,
     val vibrate: Boolean = true,
     val fadeIn: Boolean = true,
+    /** A button on the alarm screen instead of the slider. */
+    val tapToDismiss: Boolean = false,
     val ruleEveryEvent: Boolean = false,
     val ruleTitles: List<String> = emptyList(),
     val skipDeclined: Boolean = true,

@@ -11,14 +11,17 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -81,7 +84,6 @@ private class ScopedChange(val event: Event, val apply: (AppState, Scope) -> App
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Main(state: AppState, version: Int, onSettings: () -> Unit) {
-    val res = LocalResources.current
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val now by produceState(System.currentTimeMillis()) {
@@ -92,7 +94,10 @@ private fun Main(state: AppState, version: Int, onSettings: () -> Unit) {
     var toToday by remember { mutableIntStateOf(0) }
     var opened by remember { mutableStateOf<Event?>(null) }
     var pending by remember { mutableStateOf<ScopedChange?>(null) }
-    val problem = remember(version) { findProblem(ctx) }
+    val problem by produceState<Pair<String, Intent>?>(null, version) {
+        value = withContext(Dispatchers.IO) { runCatching { findProblem(ctx) }.getOrNull() }
+    }
+    val nothingSetUp = state.overrides.isEmpty() && !state.settings.ruleEveryEvent && state.settings.ruleTitles.isEmpty()
 
     fun request(event: Event, apply: (AppState, Scope) -> AppState) {
         if (event.recurring) pending = ScopedChange(event, apply)
@@ -109,15 +114,18 @@ private fun Main(state: AppState, version: Int, onSettings: () -> Unit) {
             TopAppBar(
                 title = { Text(month.atDay(1).localized(if (month.year == YearMonth.now().year) "LLLL" else "yyyyLLLL")) },
                 actions = {
-                    IconButton({ toToday++ }) { Icon(painterResource(R.drawable.ic_today), res.getString(R.string.today)) }
-                    IconButton(onSettings) { Icon(painterResource(R.drawable.ic_settings), res.getString(R.string.settings)) }
+                    IconButton({ toToday++ }) { Icon(painterResource(R.drawable.ic_today), stringResource(R.string.today)) }
+                    IconButton(onSettings) { Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings)) }
                 },
             )
         },
         bottomBar = {
             NavigationBar {
-                listOf(res.getString(R.string.view_list) to R.drawable.ic_list, res.getString(R.string.view_week) to R.drawable.ic_week, res.getString(R.string.view_month) to R.drawable.ic_month)
-                    .forEachIndexed { i, (name, icon) ->
+                listOf(
+                    stringResource(R.string.view_list) to R.drawable.ic_list,
+                    stringResource(R.string.view_week) to R.drawable.ic_week,
+                    stringResource(R.string.view_month) to R.drawable.ic_month,
+                ).forEachIndexed { i, (name, icon) ->
                         NavigationBarItem(
                             selected = view == i,
                             onClick = { view = i; scope.change(ctx) { it.copy(settings = it.settings.copy(view = i)) } },
@@ -129,16 +137,17 @@ private fun Main(state: AppState, version: Int, onSettings: () -> Unit) {
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            problem?.let { (text, fix) ->
-                Card(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                    colors = CardDefaults.cardColors(MaterialTheme.colorScheme.errorContainer),
-                ) {
-                    Row(Modifier.padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(text, Modifier.weight(1f).padding(vertical = 12.dp))
-                        TextButton({ runCatching { ctx.startActivity(fix) } }) { Text(res.getString(R.string.fix)) }
-                    }
+            val shown = problem
+            if (shown != null) {
+                val (text, fix) = shown
+                Banner(text, stringResource(R.string.fix), MaterialTheme.colorScheme.errorContainer) {
+                    runCatching { ctx.startActivity(fix) }
                 }
+            } else if (nothingSetUp) {
+                Banner(
+                    stringResource(R.string.first_steps), stringResource(R.string.settings),
+                    MaterialTheme.colorScheme.secondaryContainer, onSettings,
+                )
             }
             when (view) {
                 1 -> WeekView(ui, toToday) { month = it }
@@ -158,17 +167,30 @@ private fun Main(state: AppState, version: Int, onSettings: () -> Unit) {
         fun choose(s: Scope) { pending = null; scope.change(ctx) { p.apply(it, s) } }
         AlertDialog(
             onDismissRequest = { pending = null },
-            title = { Text(res.getString(R.string.repeating_event)) },
+            title = { Text(stringResource(R.string.repeating_event)) },
             text = {
-                Column {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
                     Text(p.event.title)
                     Spacer(Modifier.height(16.dp))
-                    FilledTonalButton({ choose(Scope.OCCURRENCE) }, Modifier.fillMaxWidth()) { Text(res.getString(R.string.only_this)) }
-                    FilledTonalButton({ choose(Scope.SERIES) }, Modifier.fillMaxWidth()) { Text(res.getString(R.string.whole_series)) }
+                    FilledTonalButton({ choose(Scope.OCCURRENCE) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.only_this)) }
+                    FilledTonalButton({ choose(Scope.SERIES) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.whole_series)) }
                 }
             },
             confirmButton = {},
-            dismissButton = { TextButton({ pending = null }) { Text(res.getString(R.string.cancel)) } },
+            dismissButton = { TextButton({ pending = null }) { Text(stringResource(R.string.cancel)) } },
         )
+    }
+}
+
+@Composable
+private fun Banner(text: String, button: String, color: Color, onClick: () -> Unit) {
+    Card(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        colors = CardDefaults.cardColors(color),
+    ) {
+        Row(Modifier.padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(text, Modifier.weight(1f).padding(vertical = 12.dp))
+            TextButton(onClick, colors = ButtonDefaults.textButtonColors(contentColor = contentColorFor(color))) { Text(button) }
+        }
     }
 }
