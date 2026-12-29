@@ -30,7 +30,10 @@ GitHub Actions checks every push and pull request, without access to any secrets
 and publishes a release. The version comes from the tag. Signing happens in a separate job that runs no build code,
 and waits for approval if the repository is public. `scripts/github-setup.sh` sets all of this up once.
 
-Every dependency is checked against `gradle/verification-metadata.xml`. After changing one, delete that file and run:
+Dependabot suggests updates once a month, for versions that are at least 5 days old.
+
+Every dependency is checked against `gradle/verification-metadata.xml`. Dependabot can't update that file, so its Gradle
+pull requests fail until you add the new checksums to their branch. To do that, delete the file and run:
 
     GRADLE_USER_HOME=$(mktemp -d) ./gradlew --write-verification-metadata sha256 assembleRelease lintDebug testDebugUnitTest
 

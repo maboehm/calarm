@@ -29,8 +29,5 @@ fi
 base64 < keystore/calarm.jks | tr -d '\n' | gh secret set KEYSTORE_BASE64 --repo "$repo" --env release
 printf %s "$(cat keystore/password.txt)" | gh secret set KEYSTORE_PASSWORD --repo "$repo" --env release
 
-echo "Security alerts for dependencies"
-put vulnerability-alerts <<< '{}'
-
 git push -u origin main
 echo "Done. Release with: git tag v0.3.3 && git push origin v0.3.3"

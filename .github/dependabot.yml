@@ -1,12 +1,24 @@
 version: 2
+# The cooldown gives others time to spot a hijacked release before it is suggested here.
 updates:
-  # Keeps the pinned action versions current. The delay gives others time to spot a hijacked release.
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
     cooldown:
-      default-days: 14
+      default-days: 5
     groups:
       actions:
+        patterns: ["*"]
+
+  # Libraries, build plugins and Gradle itself. Dependabot can't update gradle/verification-metadata.xml,
+  # so these pull requests fail until the new checksums are added, see README.
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 5
+    groups:
+      gradle:
         patterns: ["*"]
