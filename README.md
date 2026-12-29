@@ -4,6 +4,12 @@ Turns calendar events into alarms that ring until you dismiss them. Android 14 a
 
 It reads the calendars already synced to the phone, so there is no sign-in. It has no internet permission.
 
+<p>
+  <img src="docs/screenshots/list.webp" width="240" alt="List of events by day. Events with an alarm are filled with color and show when they ring.">
+  <img src="docs/screenshots/week.webp" width="240" alt="Week view with events as blocks. Those with an alarm have an alarm icon.">
+  <img src="docs/screenshots/alarm.webp" width="240" alt="Ringing alarm with the event's title, start time and room, a snooze button and a slider to dismiss.">
+</p>
+
 ## Behaviour
 
 - Alarms are set per event, per series, or by rules (every event, or title contains a text).
