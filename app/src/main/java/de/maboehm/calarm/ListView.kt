@@ -35,7 +35,7 @@ fun ListView(ui: CalendarUi, toToday: Int, onMonth: (YearMonth) -> Unit) {
         item {
             Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 if (events?.isEmpty() == true) Text(
-                    stringResource(R.string.no_events_until, until.localized("dMMMM")),
+                    stringResource(R.string.nothing_until, noEvents(ui), until.localized("dMMMM")),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (days < 720) TextButton({ days += 45 }) { Text(stringResource(R.string.show_more)) }

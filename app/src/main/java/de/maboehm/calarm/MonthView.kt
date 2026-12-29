@@ -94,7 +94,7 @@ private fun DayCell(
     val armed = events.any { ui.armed(it) }
     val spoken = listOfNotNull(
         day.localized("EEEEdMMMM"),
-        if (events.isEmpty()) stringResource(R.string.no_events) else pluralStringResource(R.plurals.events, events.size, events.size),
+        if (events.isEmpty()) noEvents(ui) else pluralStringResource(R.plurals.events, events.size, events.size),
         if (armed) stringResource(R.string.alarm_set) else null,
     ).joinToString(", ")
     Column(
@@ -114,7 +114,7 @@ private fun DayEvents(day: LocalDate, ui: CalendarUi, modifier: Modifier) {
     LazyColumn(modifier, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         item { Text(day.localized("EEEEdMMMM"), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall) }
         if (loaded != null && events.isEmpty()) item {
-            Text(stringResource(R.string.no_events), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(noEvents(ui), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         items(events) { EventCard(it, ui) }
     }

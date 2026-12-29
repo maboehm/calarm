@@ -51,7 +51,6 @@
     <string name="rings_short">\u0020 ·\u0020 rings\u00A0%1$s</string>
     <string name="alarm_turn_off">Turn alarm off</string>
     <string name="alarm_turn_on">Turn alarm on</string>
-    <string name="no_events_until">No events until %1$s</string>
     <string name="show_more">Show more</string>
     <string name="alarm_on">Alarm on</string>
     <string name="no_events">No events</string>
@@ -122,4 +121,11 @@
     <string name="privacy">Privacy</string>
     <string name="hide_details">Hide event details</string>
     <string name="hide_details_detail">Alarms and notifications only say “Upcoming event”. Titles and locations are not stored</string>
+    <string name="filter">Filter</string>
+    <string name="filter_all">All events</string>
+    <string name="filter_with">Only events with an alarm</string>
+    <string name="filter_without">Only events without an alarm</string>
+    <string name="show_all">Show all</string>
+    <string name="no_matching_events">No matching events</string>
+    <string name="nothing_until">%1$s until %2$s</string>
 </resources>

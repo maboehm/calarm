@@ -4,6 +4,12 @@ Turns calendar events into alarms that ring until you dismiss them. Android 14 a
 
 It reads the calendars already synced to the phone, so there is no sign-in. It has no internet permission.
 
+<p>
+  <img src="docs/screenshots/list.webp" width="240" alt="List of events by day. Events with an alarm are filled with color and show when they ring.">
+  <img src="docs/screenshots/week.webp" width="240" alt="Week view with events as blocks. Those with an alarm have an alarm icon.">
+  <img src="docs/screenshots/alarm.webp" width="240" alt="Ringing alarm with the event's title, start time and room, a snooze button and a slider to dismiss.">
+</p>
+
 ## Behaviour
 
 - Alarms are set per event, per series, or by rules (every event, or title contains a text).
@@ -12,6 +18,7 @@ It reads the calendars already synced to the phone, so there is no sign-in. It h
 - If an alarm is set too late for that, it rings 5 minutes, 1 minute or 0 minutes before the start, whichever comes next.
 - Snooze is 5 minutes, or 30 seconds when the start is 5 minutes away or less.
 - Unanswered alarms ring for 10 minutes, pause for 5, and repeat until dismissed (configurable)
+- The list, week and month can show all events, only those with an alarm, or only those without.
 - Moved events ring at the new time. Deleted and cancelled events stop ringing.
 - Alarms survive a reboot, even before the first unlock.
 - To open over the lock screen, Calarm needs Android's full-screen permission (on by default) or "Display over other apps".
