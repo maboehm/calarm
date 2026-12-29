@@ -50,8 +50,10 @@ jobs:
     environment: release # holds the signing secrets
     permissions:
       contents: write # to create the release
+      id-token: write # to prove to the attestation service which workflow this is
+      attestations: write # to store the attestation
     steps:
-      # No checkout and no Gradle here: only GitHub's own action and Google's signing tool.
+      # No checkout and no Gradle here: only GitHub's own actions and Google's signing tool.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: unsigned-apk
@@ -74,6 +76,10 @@ jobs:
             --out "$apk" app-release-unsigned.apk
           "$tools/apksigner" verify --print-certs "$apk" | tee certs.txt
           grep -q "SHA-256 digest: $CERT_SHA256" certs.txt
+      # Public proof that this exact APK came out of this workflow and commit.
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: calarm-${{ github.ref_name }}.apk
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}

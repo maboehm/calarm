@@ -44,3 +44,5 @@ All code is in `app/src/main/java/de/maboehm/calarm/`:
 
 `scripts/` also has helpers for testing on an emulator, written for macOS and zsh: `env.sh` (build and tap through the
 app), `seed.py` (fill the calendar with test events).
+
+Contributions are published under the [GPL-3.0](LICENSE), like the rest of Calarm.

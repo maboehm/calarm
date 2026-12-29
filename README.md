@@ -53,7 +53,11 @@ You need `apksigner` and `aapt2` from the Android SDK build tools, with `ANDROID
 
 The SHA-256 digest of the certificate must be `4613deb5bc482ad3ef9384c757cfe72c541e304496fb6c3acd348771b0fc8afd`.
 
-To check that a release was built from this source, build the same version from a clone and compare the contents:
+Releases after v0.4.0 also come with a signed statement from GitHub about the workflow and commit that built them:
+
+    gh attestation verify calarm-v1.2.3.apk --repo maboehm/calarm
+
+To check without trusting GitHub that a release was built from this source, build the same version from a clone and compare the contents:
 
     git checkout v1.2.3
     CALARM_VERSION_NAME=1.2.3 ./gradlew assembleRelease
@@ -122,3 +126,7 @@ The empty Gradle home matters, because Gradle leaves out files it has already pr
 tool of the system it runs on. When run on a Mac, add the entry for the `-linux.jar` by hand, as CI needs it.
 
 **Back up `keystore/`.** Android only installs an update if it is signed with the same key.
+
+## License
+
+[GPL-3.0](LICENSE): you may use, change and share Calarm, as long as versions you share stay open under the same license.
