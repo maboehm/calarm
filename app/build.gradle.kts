@@ -4,10 +4,13 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
-// Signing comes from the environment (CI secrets) or the gitignored keystore/ folder.
-val keystoreFile = rootProject.file(System.getenv("CALARM_KEYSTORE") ?: "keystore/calarm.jks")
-val keystorePassword: String? = System.getenv("CALARM_KEYSTORE_PASSWORD")
-    ?: rootProject.file("keystore/password.txt").takeIf { it.exists() }?.readText()?.trim()
+// Local builds are signed with the gitignored keystore/ folder. CI builds unsigned and signs in a separate job.
+val keystoreFile = rootProject.file("keystore/calarm.jks")
+val keystorePassword: String? = rootProject.file("keystore/password.txt").takeIf { it.exists() }?.readText()?.trim()
+
+// The release workflow sets the version from the git tag. Android only updates to higher codes: 1.2.3 becomes 10203.
+val appVersion: String = System.getenv("CALARM_VERSION_NAME") ?: "0.3.3"
+val appVersionCode = appVersion.split(".").map { it.toInt() }.let { (major, minor, patch) -> major * 10_000 + minor * 100 + patch }
 
 android {
     namespace = "de.maboehm.calarm"
@@ -18,8 +21,8 @@ android {
         applicationId = "de.maboehm.calarm"
         minSdk = 34
         targetSdk = 36
-        versionCode = (System.getenv("CALARM_VERSION_CODE") ?: "6").toInt()
-        versionName = System.getenv("CALARM_VERSION_NAME") ?: "0.3.2"
+        versionCode = appVersionCode
+        versionName = appVersion
     }
 
     signingConfigs {

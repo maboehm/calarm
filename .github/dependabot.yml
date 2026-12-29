@@ -1,0 +1,12 @@
+version: 2
+updates:
+  # Keeps the pinned action versions current. The delay gives others time to spot a hijacked release.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 14
+    groups:
+      actions:
+        patterns: ["*"]

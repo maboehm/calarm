@@ -26,9 +26,12 @@ Copy the APK to the phone and open it. Calarm asks for calendar and notification
 
 `./gradlew assembleRelease` needs JDK 21 and the Android SDK. Without `keystore/` the APK is unsigned.
 
-GitHub Actions builds every push. A tag like `v0.1.0` also creates a release with the APK. It needs two repository secrets:
+GitHub Actions checks every push and pull request, without access to any secrets. A tag like `v1.2.3` builds, signs
+and publishes a release. The version comes from the tag. Signing happens in a separate job that runs no build code,
+and waits for approval if the repository is public. `scripts/github-setup.sh` sets all of this up once.
 
-- `KEYSTORE_BASE64`: output of `base64 -i keystore/calarm.jks`
-- `KEYSTORE_PASSWORD`: content of `keystore/password.txt`
+Every dependency is checked against `gradle/verification-metadata.xml`, so changing one needs new checksums:
+`./gradlew --write-verification-metadata sha256 assembleRelease lintDebug testDebugUnitTest`, then
+`scripts/complete-checksums.py <gradle user home>`, and the `linux` file of `aapt2` if it was done on a Mac.
 
 **Back up `keystore/`.** Android only installs an update if it is signed with the same key.

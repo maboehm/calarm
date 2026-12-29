@@ -9,3 +9,4 @@ keystore/
 .idea/
 .DS_Store
 dist/
+gradle/verification-metadata.dryrun.xml
