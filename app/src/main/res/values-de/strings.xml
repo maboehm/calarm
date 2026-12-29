@@ -26,7 +26,7 @@
     <string name="allow_access">Kalender und Benachrichtigungen erlauben</string>
     <string name="open_app_settings">Klappt nicht? App-Einstellungen öffnen</string>
     <string name="problem_notifications">Benachrichtigungen sind aus, Alarme können nicht angezeigt werden.</string>
-    <string name="problem_lock_screen">Alarme können nicht auf dem Sperrbildschirm erscheinen. Erlaube „Über anderen Apps einblenden“, um das zu beheben.</string>
+    <string name="problem_lock_screen">Alarme können nicht auf dem Sperrbildschirm erscheinen. Erlaube Vollbildbenachrichtigungen, um das zu beheben.</string>
     <string name="problem_volume">Die Weckerlautstärke steht auf null.</string>
     <string name="today">Heute</string>
     <string name="settings">Einstellungen</string>

@@ -160,10 +160,10 @@ fun findProblem(ctx: Context): Pair<String, Intent>? {
         !nm.areNotificationsEnabled() ||
             nm.getNotificationChannel(Notifications.RING_CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE ->
             res.getString(R.string.problem_notifications) to notificationSettings
-        // On by default, so if it is missing Android took it away and may do so again: ask for the lasting one.
+        // "Display over other apps" also works (see RingService), so don't nag anyone who chose that.
         !nm.canUseFullScreenIntent() && !SystemSettings.canDrawOverlays(ctx) ->
             res.getString(R.string.problem_lock_screen) to
-                Intent(SystemSettings.ACTION_MANAGE_OVERLAY_PERMISSION, forApp)
+                Intent(SystemSettings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, forApp)
         audio.getStreamVolume(android.media.AudioManager.STREAM_ALARM) == 0 ->
             res.getString(R.string.problem_volume) to Intent(SystemSettings.ACTION_SOUND_SETTINGS)
         else -> null

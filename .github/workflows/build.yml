@@ -27,7 +27,7 @@ jobs:
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             echo "CALARM_VERSION_NAME=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
           else
-            echo "CALARM_VERSION_NAME=0.3.1-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+            echo "CALARM_VERSION_NAME=0.3.2-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
           fi
           if [ -n "$KEYSTORE_BASE64" ]; then
             mkdir -p keystore
