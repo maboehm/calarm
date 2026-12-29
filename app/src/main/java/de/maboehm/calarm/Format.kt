@@ -20,6 +20,8 @@ fun clock(ctx: Context, millis: Long, seconds: Boolean = false): String {
 fun hourLabel(ctx: Context, hour: Int): String =
     LocalTime.of(hour, 0).format(DateTimeFormatter.ofPattern(if (DateFormat.is24HourFormat(ctx)) "HH:mm" else "h a"))
 
+fun alarmTitle(res: Resources, alarm: Planned) = alarm.title.ifEmpty { res.getString(R.string.hidden_event) }
+
 /** Full date and time of an event, e.g. "Tuesday, 29 December, 10:00 – 11:00". */
 fun eventTime(ctx: Context, e: Event): String {
     val zone = ZoneId.systemDefault()

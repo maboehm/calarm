@@ -171,6 +171,11 @@ fun SettingsScreen(state: AppState, version: Int, onBack: () -> Unit) {
             Toast.makeText(ctx, res.getString(R.string.test_alarm_toast), Toast.LENGTH_SHORT).show()
         }
 
+        Header(stringResource(R.string.privacy))
+        Toggle(stringResource(R.string.hide_details), stringResource(R.string.hide_details_detail), s.hideDetails) { v ->
+            set { it.copy(hideDetails = v) }
+        }
+
         Header(stringResource(R.string.about))
         val installed = remember { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName.orEmpty() }
         // Calarm has no internet permission, so the browser does the looking.

@@ -36,8 +36,11 @@ read them. There are no ads, no analytics and no accounts.
 Good to know:
 
 - **Lock screen:** a ringing alarm shows the event's title, time and location without unlocking.
+  Settings > Hide event details makes it say "Upcoming event" instead.
 - **Storage:** settings and the title, time and location of alarms planned for the next 14 days are kept in one file
   that only Calarm can read. It is readable before the first unlock after a reboot, otherwise alarms would be missed then.
+  With "Hide event details", titles and locations are not stored at all. Your title rules and the names of the
+  calendar accounts you changed settings for are still in there.
 - **Backup:** Calarm is not part of cloud backups. Some phones may still copy its data when you move to a new phone.
 - **Sound:** an alarm sound you pick is played from where it is stored, not copied.
 

@@ -64,6 +64,8 @@ data class Settings(
     val fadeIn: Boolean = true,
     /** A button on the alarm screen instead of the slider. */
     val tapToDismiss: Boolean = false,
+    /** Alarms don't say which event they are for, and its title and location are never saved. */
+    val hideDetails: Boolean = false,
     val ruleEveryEvent: Boolean = false,
     val ruleTitles: List<String> = emptyList(),
     val skipDeclined: Boolean = true,
@@ -86,6 +88,7 @@ data class Planned(
     val trigger: Long,
     val begin: Long,
     val end: Long,
+    /** Empty if hidden, see [Settings.hideDetails]. */
     val title: String,
     val location: String = "",
 )

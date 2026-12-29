@@ -42,7 +42,8 @@ object Engine {
 
     fun state(ctx: Context): StateFlow<AppState> = mutable(ctx)
 
-    private fun save(ctx: Context, state: AppState) {
+    private fun save(ctx: Context, unsafe: AppState) {
+        val state = Planner.hideDetails(unsafe)
         val holder = mutable(ctx)
         if (holder.value == state) return
         val f = file(ctx)

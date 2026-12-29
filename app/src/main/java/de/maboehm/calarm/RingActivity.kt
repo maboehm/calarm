@@ -97,7 +97,7 @@ private fun AlarmDetails(alarms: List<Planned>, now: Long, modifier: Modifier) {
         Spacer(Modifier.height(32.dp))
         alarms.take(3).forEach { a ->
             Text(
-                a.title, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center,
+                alarmTitle(res, a), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center,
                 maxLines = 3, overflow = TextOverflow.Ellipsis,
             )
             Text(

@@ -118,4 +118,8 @@
         <item quantity="one">%1$d event</item>
         <item quantity="other">%1$d events</item>
     </plurals>
+    <string name="hidden_event">Upcoming event</string>
+    <string name="privacy">Privacy</string>
+    <string name="hide_details">Hide event details</string>
+    <string name="hide_details_detail">Alarms and notifications only say “Upcoming event”. Titles and locations are not stored</string>
 </resources>

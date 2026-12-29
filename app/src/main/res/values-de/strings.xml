@@ -118,4 +118,8 @@
         <item quantity="one">%1$d Termin</item>
         <item quantity="other">%1$d Termine</item>
     </plurals>
+    <string name="hidden_event">Anstehender Termin</string>
+    <string name="privacy">Privatsphäre</string>
+    <string name="hide_details">Termindetails verbergen</string>
+    <string name="hide_details_detail">Alarme und Benachrichtigungen zeigen nur „Anstehender Termin“. Titel und Orte werden nicht gespeichert</string>
 </resources>

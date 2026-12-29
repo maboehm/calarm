@@ -148,6 +148,16 @@ class PlannerTest {
         assertEquals(listOf(30, 0), Planner.leadChoices(e, AppState(Settings(leadChoices = emptyList()))))
     }
 
+    @Test fun hiddenDetailsAreRemovedAndComeBack() {
+        val e = ev(60).copy(location = "Room"); val t = e.begin - 30 * MINUTE
+        val s = armed(e, Settings(hideDetails = true, finalAlarm = true)).sync(e)
+        assertEquals(listOf("", ""), Planner.hideDetails(s).planned.map { it.title + it.location })
+        val ringing = Planner.hideDetails(Planner.fire(s, t))
+        assertEquals("", ringing.ringing.single().alarm.run { title + location })
+        val shown = ringing.copy(settings = Settings()).sync(e, at = t)
+        assertEquals("PlanningRoom", Planner.hideDetails(shown).ringing.single().alarm.run { title + location })
+    }
+
     @Test fun changingAnEventMakesItRingAgain() {
         val e = ev(60); val t = e.begin - 30 * MINUTE
         val dismissed = Planner.fire(armed(e).sync(e), t).copy(active = emptyList())
